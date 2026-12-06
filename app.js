@@ -87,10 +87,11 @@ function forPurpose(p) {
   if (list.length) return list;
   return p === 'igd' ? [{ label: 'SPGDT 24 Jam', number: SPGDT_NUMBER }] : [{ label: 'Pendaftaran', number: WA_NUMBER }];
 }
+const PURPOSE_LABEL = { paket: 'Petugas Pemesanan Paket', booking: 'Petugas Booking', telemedicine: 'Petugas Telemedicine', igd: 'Petugas SPGDT (IGD)' };
 function staffRadios(el, purpose, name) {
   if (!el) return;
   el.innerHTML = forPurpose(purpose).map((c, i) =>
-    `<label class="staff-opt"><input type="radio" name="${name}" value="${i}" ${i === 0 ? 'checked' : ''}><span class="av ${avClass(c.label)}">${esc(initials(c.label))}</span><span>${esc(c.label)}<small>Petugas ${esc(purpose)}</small></span></label>`).join('');
+    `<label class="staff-opt"><input type="radio" name="${name}" value="${i}" ${i === 0 ? 'checked' : ''}><span class="av ${avClass(c.label)}">${esc(initials(c.label))}</span><span>${esc(c.label)}<small>${esc(PURPOSE_LABEL[purpose] || 'Petugas')}</small></span></label>`).join('');
 }
 function pickedStaff(purpose, name) {
   const r = document.querySelector(`input[name="${name}"]:checked`);
@@ -159,7 +160,7 @@ function renderCarousel() {
   const track = $('carTrack'), dots = $('carDots');
   if (!track) return;
   track.innerHTML = list.map((p, i) => `
-    <div class="slide" data-slide="${i}" style="background:linear-gradient(135deg,#0d8a55,#065c38)">
+    <div class="slide" data-slide="${i}" style="background:linear-gradient(135deg,#0b7a4a,#065c38)">
       <small>${esc(p.category || 'Promo')}</small><h3>${esc(p.title)}</h3>
       <p>${esc(p.description || '')}</p>
       ${p.price ? `<div class="price">${rp(p.price)}</div>` : (p.discountDetails ? `<div class="price">${esc(p.discountDetails)}</div>` : '')}
@@ -551,7 +552,7 @@ function sendTele(ev) {
   window.open(waLink(staff.number, msg), '_blank', 'noopener');
   logLead($('tName').value, 'Telemedicine: ' + $('tSpec').value + ' - ' + $('tDoc').value,
     'Alamat: ' + $('tAddr').value + ' | Peta: ' + link + ' | Petugas: ' + staff.label);
-  toast('Membuka WhatsApp petugas telemedicine…');
+  toast('Membuka WhatsApp Petugas Telemedicine…');
 }
 
 /* ---------- Ambulans (Leaflet + GPS, seperti live) ---------- */
@@ -1180,6 +1181,8 @@ document.addEventListener('DOMContentLoaded', () => {
   instShow();
   $('themeToggle').addEventListener('click', () => { toggleTheme(); closeSheets(); });
   $('deskTheme').addEventListener('click', toggleTheme);
+  const themeBtn = $('themeBtn');
+  if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
   $('scrim').addEventListener('click', () => closeSheets());
   document.querySelectorAll('.sheet .grab').forEach(g => g.addEventListener('click', () => closeSheets()));
   /* beranda */
