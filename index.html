@@ -17,11 +17,11 @@
         --green:#0a7a4b;
         --green-deep:#065c38;
         --green-soft:rgba(10,122,75,.10);
-        --blue:#007aff;
-        --blue-soft:rgba(0,122,255,.10);
+        --blue:#0066d6;
+        --blue-soft:rgba(0,102,214,.10);
         --ink:#14231b;
         --ink-2:#3d4a43;
-        --ink-3:#71807a;
+        --ink-3:#5c6f66;
         --glass:rgba(255,255,255,.68);
         --glass-strong:rgba(255,255,255,.85);
         --stroke:rgba(20,35,27,.08);
@@ -60,12 +60,12 @@
       /* ---------- SPGDT bar ---------- */
       .spgdt{
         margin:10px 0 0;display:flex;align-items:center;gap:9px;
-        background:linear-gradient(120deg,#0d8a55,#065c38);color:#fff;
+        background:linear-gradient(120deg,#0b7a4a,#065c38);color:#fff;
         border-radius:16px;padding:10px 14px;font-size:13px;font-weight:650;line-height:1.35;
         box-shadow:0 8px 20px rgba(10,80,50,.25);cursor:pointer;width:100%;text-align:left;
       }
       .spgdt svg{width:19px;height:19px;flex:none}
-      .spgdt small{display:block;font-weight:500;opacity:.85;font-size:11.5px}
+      .spgdt small{display:block;font-weight:500;opacity:.92;font-size:11.5px}
       .spgdt .arr{margin-left:auto;flex:none;opacity:.8}
 
       /* ---------- Header ---------- */
@@ -77,8 +77,8 @@
         box-shadow:0 8px 24px rgba(23,68,45,.10);
         padding:10px 14px;
       }
-      .mark{width:40px;height:40px;border-radius:13px;flex:none;background:linear-gradient(145deg,#12a266,#065c38);display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px rgba(10,122,75,.35)}
-      .mark svg{width:22px;height:22px}
+      .mark{width:40px;height:40px;border-radius:13px;flex:none;background:#fff;border:1px solid var(--stroke);display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 14px rgba(10,122,75,.18)}
+      .mark img{width:100%;height:100%;object-fit:contain;padding:3px;display:block}
       .topbar .tt{flex:1;min-width:0}
       .topbar .tt b{display:block;font-size:15.5px;letter-spacing:-.02em;line-height:1.15}
       .topbar .tt span{display:block;font-size:12px;color:var(--ink-3);margin-top:1px}
@@ -142,9 +142,9 @@
       .carousel-track{display:flex;transition:transform .55s cubic-bezier(.22,1,.36,1)}
       .slide{min-width:100%;padding:22px 20px 30px;color:#fff;position:relative;overflow:hidden}
       .slide::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-70px;top:-90px;background:rgba(255,255,255,.16)}
-      .slide small{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+      .slide small{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.95}
       .slide h3{margin:6px 0 6px;font-size:21px;letter-spacing:-.02em;line-height:1.2;position:relative;z-index:1}
-      .slide p{margin:0;font-size:13.5px;line-height:1.5;opacity:.92;position:relative;z-index:1;max-width:88%}
+      .slide p{margin:0;font-size:13.5px;line-height:1.5;position:relative;z-index:1;max-width:88%}
       .slide .price{margin-top:12px;font-size:15px;font-weight:750;position:relative;z-index:1}
       .slide .price s{opacity:.65;font-weight:500;font-size:13px;margin-right:6px}
       .car-ui{position:absolute;left:0;right:0;bottom:10px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:2}
@@ -170,12 +170,12 @@
       .glass-card{background:var(--glass);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);border:1px solid rgba(255,255,255,.65);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
       .promo{border-radius:28px;padding:20px;color:#fff;position:relative;overflow:hidden;margin-bottom:14px;box-shadow:0 16px 34px rgba(10,80,50,.25)}
       .promo::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-70px;top:-90px;background:rgba(255,255,255,.16)}
-      .promo.p1{background:linear-gradient(135deg,#0d8a55,#065c38)}
-      .promo.p2{background:linear-gradient(135deg,#2f8fe8,#0b5cb8)}
-      .promo.p3{background:linear-gradient(135deg,#0ea5a4,#0b6e6d)}
-      .promo small{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+      .promo.p1{background:linear-gradient(135deg,#0b7a4a,#065c38)}
+      .promo.p2{background:linear-gradient(135deg,#1668c4,#0b5cb8)}
+      .promo.p3{background:linear-gradient(135deg,#0b7c7b,#0b6e6d)}
+      .promo small{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.95}
       .promo h3{margin:6px 0 6px;font-size:20px;letter-spacing:-.02em;line-height:1.2;position:relative;z-index:1}
-      .promo p{margin:0;font-size:13.5px;line-height:1.5;opacity:.92;position:relative;z-index:1;max-width:88%}
+      .promo p{margin:0;font-size:13.5px;line-height:1.5;position:relative;z-index:1;max-width:88%}
       .promo .price{margin-top:12px;font-size:15px;font-weight:750;position:relative;z-index:1}
       .promo .price s{opacity:.65;font-weight:500;font-size:13px;margin-right:6px}
 
@@ -205,16 +205,16 @@
       .doc-actions{display:flex;gap:8px;margin-top:14px}
       .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:16px;padding:0 16px;height:46px;font-size:15px;font-weight:700;transition:transform .16s cubic-bezier(.34,1.56,.64,1), opacity .16s}
       .btn:active{transform:scale(.96)}
-      .btn.primary{background:linear-gradient(180deg,#12a266,#0a7a4b);color:#fff;box-shadow:0 8px 18px rgba(10,122,75,.30), inset 0 1px 0 rgba(255,255,255,.3)}
+      .btn.primary{background:linear-gradient(180deg,#0b7a4a,#065c38);color:#fff;box-shadow:0 8px 18px rgba(10,122,75,.30), inset 0 1px 0 rgba(255,255,255,.3)}
       .btn.ghost{background:rgba(20,35,27,.05);color:var(--ink)}
-      .btn.blue{background:linear-gradient(180deg,#2f9bff,#0071e3);color:#fff;box-shadow:0 8px 18px rgba(0,113,227,.28), inset 0 1px 0 rgba(255,255,255,.3)}
-      .btn.red{background:linear-gradient(180deg,#f0564a,#d92d20);color:#fff;box-shadow:0 8px 18px rgba(217,45,32,.3), inset 0 1px 0 rgba(255,255,255,.3)}
+      .btn.blue{background:linear-gradient(180deg,#0071e3,#005ecb);color:#fff;box-shadow:0 8px 18px rgba(0,113,227,.28), inset 0 1px 0 rgba(255,255,255,.3)}
+      .btn.red{background:linear-gradient(180deg,#d92d20,#b91c1c);color:#fff;box-shadow:0 8px 18px rgba(217,45,32,.3), inset 0 1px 0 rgba(255,255,255,.3)}
       .btn:disabled{opacity:.45;box-shadow:none}
       .btn svg{width:17px;height:17px}
-      .btn.wa{background:linear-gradient(180deg,#2bd46b,#12a94b);color:#fff;box-shadow:0 8px 18px rgba(18,169,75,.3), inset 0 1px 0 rgba(255,255,255,.3)}
+      .btn.wa{background:linear-gradient(180deg,#0f7a41,#065c38);color:#fff;box-shadow:0 8px 18px rgba(18,169,75,.3), inset 0 1px 0 rgba(255,255,255,.3)}
 
       /* ---------- Filters ---------- */
-      .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:6px -16px 4px;padding-left:18px;padding-right:18px;scrollbar-width:none}
+      .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:6px 0 4px;scrollbar-width:none}
       .chips::-webkit-scrollbar{display:none}
       .chip{flex:none;height:38px;padding:0 15px;border-radius:999px;font-size:13.5px;font-weight:650;background:var(--glass-strong);border:1px solid var(--stroke);color:var(--ink-2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .15s cubic-bezier(.34,1.56,.64,1)}
       .chip:active{transform:scale(.94)}
@@ -289,13 +289,13 @@
       .map-tag small{display:block;color:var(--ink-3);font-weight:500}
 
       /* ---------- Bantuan ---------- */
-      .wa-card{background:linear-gradient(140deg,#12a266,#065c38);color:#fff;border-radius:28px;padding:20px;box-shadow:0 16px 34px rgba(10,80,50,.28);margin-bottom:14px}
+      .wa-card{background:linear-gradient(140deg,#0b7a4a,#065c38);color:#fff;border-radius:28px;padding:20px;box-shadow:0 16px 34px rgba(10,80,50,.28);margin-bottom:14px}
       .wa-card h3{margin:0 0 6px;font-size:18px;letter-spacing:-.015em}
-      .wa-card p{margin:0;font-size:13.5px;line-height:1.55;opacity:.92}
+      .wa-card p{margin:0;font-size:13.5px;line-height:1.55}
       .wa-card .btn{margin-top:14px;background:#fff;color:var(--green-deep);box-shadow:0 8px 18px rgba(0,0,0,.18);width:100%}
-      .emg-card{background:linear-gradient(140deg,#f0564a,#b91c1c);color:#fff;border-radius:28px;padding:20px;box-shadow:0 16px 34px rgba(185,28,28,.3);margin-bottom:14px}
+      .emg-card{background:linear-gradient(140deg,#d63a2e,#b91c1c);color:#fff;border-radius:28px;padding:20px;box-shadow:0 16px 34px rgba(185,28,28,.3);margin-bottom:14px}
       .emg-card h3{margin:0 0 6px;font-size:18px}
-      .emg-card p{margin:0;font-size:13.5px;line-height:1.55;opacity:.92}
+      .emg-card p{margin:0;font-size:13.5px;line-height:1.55}
       .emg-card .btn{margin-top:14px;background:#fff;color:#b91c1c;box-shadow:0 8px 18px rgba(0,0,0,.18);width:100%}
       details.faq{background:var(--card);border-radius:20px;box-shadow:var(--shadow);margin-bottom:10px;border:1px solid rgba(255,255,255,.7);overflow:hidden}
       details.faq summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;font-size:15px;font-weight:650;cursor:pointer;min-height:52px}
@@ -380,7 +380,7 @@
 button{font-family:var(--font)}
 
 /* Banner demo */
-.demo-banner{position:relative;display:flex;gap:10px;align-items:flex-start;background:linear-gradient(135deg,#0d8a55,#065c38);color:#fff;border-radius:18px;padding:12px 14px;margin:12px 0 4px;font-size:12.5px;line-height:1.5;box-shadow:var(--shadow)}
+.demo-banner{position:relative;display:flex;gap:10px;align-items:flex-start;background:linear-gradient(135deg,#0b7a4a,#065c38);color:#fff;border-radius:18px;padding:12px 14px;margin:12px 0 4px;font-size:12.5px;line-height:1.5;box-shadow:var(--shadow)}
 .demo-banner button{margin-left:auto;flex:none;background:rgba(255,255,255,.18);border:0;color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:12px}
 .demo-banner.hide{display:none}
 
@@ -429,7 +429,7 @@ table.admin td .acts button{cursor:pointer}
 .qa-out .qa-item:first-child{border-top:0}
 
 /* Tema gelap (mengikuti fitur live: hm_theme + kelas dark) */
-html.dark{--green:#2fbf71;--green-deep:#7de2ae;--green-soft:rgba(47,191,113,.16);--ink:#eef5f0;--ink-2:#c3d2c9;--ink-3:#8fa398;--glass:rgba(18,30,24,.72);--glass-strong:rgba(22,38,29,.9);--stroke:rgba(255,255,255,.12);--card:#152219;--amber-bg:rgba(245,179,1,.18);--amber-ink:#ffd97a;--red-bg:rgba(217,45,32,.2);--red-ink:#ff9d94;--green-bg:rgba(47,191,113,.2);--shadow:0 10px 30px rgba(0,0,0,.4),0 2px 8px rgba(0,0,0,.3);--shadow-lg:0 24px 60px rgba(0,0,0,.55)}
+html.dark{color-scheme:dark;--green:#2fbf71;--green-deep:#7de2ae;--green-soft:rgba(47,191,113,.16);--blue:#4da3ff;--blue-soft:rgba(77,163,255,.16);--ink:#eef5f0;--ink-2:#c3d2c9;--ink-3:#8fa398;--glass:rgba(18,30,24,.72);--glass-strong:rgba(22,38,29,.9);--stroke:rgba(255,255,255,.12);--card:#152219;--amber-bg:rgba(245,179,1,.18);--amber-ink:#ffd97a;--red-bg:rgba(217,45,32,.2);--red-ink:#ff9d94;--green-bg:rgba(47,191,113,.2);--shadow:0 10px 30px rgba(0,0,0,.4),0 2px 8px rgba(0,0,0,.3);--shadow-lg:0 24px 60px rgba(0,0,0,.55)}
 html.dark body{background:radial-gradient(560px 380px at 88% -60px,rgba(20,120,80,.35),transparent 70%),radial-gradient(700px 500px at -10% 30%,rgba(0,90,60,.25),transparent 70%),#0b1511}
 html.dark .sheet{background:rgba(18,30,24,.96)}
 html.dark .tabbar{background:rgba(18,30,24,.66);border-color:rgba(255,255,255,.14)}
@@ -441,8 +441,8 @@ html.dark .leaflet-tile{filter:invert(.92) hue-rotate(180deg) brightness(.9) con
   body{padding-left:278px}
   .desk-nav{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:278px;z-index:55;padding:22px 18px;background:var(--glass);backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);border-right:1px solid var(--stroke);overflow-y:auto}
   .desk-brand{display:flex;gap:11px;align-items:center;padding:2px 6px 16px}
-  .desk-brand .mark{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,#15a96c,#077a47);color:#fff;display:flex;align-items:center;justify-content:center}
-  .desk-brand .mark svg{width:22px;height:22px}
+  .desk-brand .mark{width:40px;height:40px;border-radius:13px;background:#fff;border:1px solid var(--stroke);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .desk-brand .mark img{width:100%;height:100%;object-fit:contain;padding:3px;display:block}
   .desk-brand b{display:block;font-size:15.5px;letter-spacing:-.02em}
   .desk-brand span{font-size:12px;color:var(--ink-3)}
   .desk-menu{display:flex;flex-direction:column;gap:4px}
@@ -473,7 +473,7 @@ html.dark .leaflet-tile{filter:invert(.92) hue-rotate(180deg) brightness(.9) con
   #page-jadwal>.updated-line{grid-area:upd}
   #page-jadwal>#jadwalNote{grid-area:note}
   #page-jadwal>.searchbar{grid-area:search}
-  #page-jadwal>.filter-row{grid-area:filter;flex-direction:column}
+  #page-jadwal>.filter-row{grid-area:filter;grid-template-columns:1fr}
   #page-jadwal>#payerChips{grid-area:chips}
   #page-jadwal>.count-line{grid-area:count}
   #page-jadwal>#docList{grid-area:list;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
@@ -509,6 +509,43 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
 #afya-status-detail{margin-top:10px;font-size:13.5px;line-height:1.55}
 #afya-status-detail:empty{display:none}
 
+/* ================= PERBAIKAN KONTRAS & KERAPIAN (Des 2026) ================= */
+/* Placeholder terbaca jelas di kedua mode */
+input::placeholder,textarea::placeholder{color:var(--ink-3);opacity:1}
+/* Tombol tema di header: ikon matahari/bulan berganti mengikuti mode */
+#themeBtn .ic-sun{display:none}
+html.dark #themeBtn .ic-sun{display:block}
+html.dark #themeBtn .ic-moon{display:none}
+/* Kartu darurat membentang penuh pada grid desktop Bantuan */
+@media (min-width:1024px){
+  #page-bantuan>.emg-card{grid-column:1/-1}
+}
+/* Header lebih lega di layar kecil setelah ada tombol tema */
+@media(max-width:480px){
+  .icon-btn{width:40px;height:40px;border-radius:13px}
+}
+/* Mode gelap: permukaan yang sebelumnya dipaksa terang */
+html.dark header.topbar{border-color:rgba(255,255,255,.14)}
+html.dark .card,html.dark .glass-card,html.dark details.faq{border-color:rgba(255,255,255,.12)}
+html.dark .icon-btn{background:rgba(255,255,255,.08);color:var(--ink);border-color:rgba(255,255,255,.14)}
+html.dark .util button,html.dark .util a{border-color:rgba(255,255,255,.14)}
+html.dark .util .emg{background:rgba(217,45,32,.22);color:#ff9d94}
+html.dark .quick button{border-color:rgba(255,255,255,.12)}
+html.dark .staff-opt{background:rgba(255,255,255,.06)}
+html.dark .notif-panel{border-color:rgba(255,255,255,.14)}
+html.dark .sheet .grab{background:rgba(255,255,255,.25)}
+html.dark .btn.ghost{background:rgba(255,255,255,.07)}
+html.dark .stars button{background:rgba(255,255,255,.07)}
+html.dark .stars button.on{background:rgba(245,166,35,.18)}
+html.dark .masked{background:linear-gradient(160deg,#122a1e,#101f2b)}
+html.dark .masked .row{border-bottom-color:rgba(255,255,255,.12)}
+html.dark table.admin{background:#101c14;color:var(--ink-2)}
+html.dark table.admin th{background:rgba(47,191,113,.13);color:#7de2ae}
+html.dark table.admin td{border-top-color:rgba(255,255,255,.08)}
+html.dark table.admin .acts button{background:rgba(255,255,255,.08);color:var(--ink)}
+/* Mode gelap: isian hijau untuk teks putih tidak memakai hijau terang variabel */
+html.dark .chip.on,html.dark .desk-menu button.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
+
     </style>
   </head>
   <body>
@@ -523,7 +560,7 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
       <!-- Navigasi desktop (khusus layar lebar) -->
       <aside class="desk-nav" id="deskNav" aria-label="Navigasi desktop">
         <div class="desk-brand">
-          <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/></svg></div>
+          <div class="mark"><img src="logo-hermina.png" alt="Logo RS Hermina Balikpapan" /></div>
           <div><b>Katalog Hermina</b><span>RS Hermina Balikpapan</span></div>
         </div>
         <nav class="desk-menu">
@@ -544,7 +581,7 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
           <button type="button" id="deskTheme">Mode Gelap / Terang</button>
           <button type="button" id="deskAdmin">Login Admin</button>
         </nav>
-        <div class="desk-foot">IGD &amp; SPGDT 24 jam<br />Call Center Hermina 1500-488</div>
+        <div class="desk-foot">IGD &amp; SPGDT 24 Jam<br />Call Center Hermina 1500-488</div>
       </aside>
 
 
@@ -557,8 +594,8 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
 
       <!-- ================= HEADER ================= -->
       <header class="topbar">
-        <div class="mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/></svg>
+        <div class="mark">
+          <img src="logo-hermina.png" alt="Logo RS Hermina Balikpapan" />
         </div>
         <div class="tt">
           <b>Katalog RS Hermina Balikpapan</b>
@@ -568,6 +605,10 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
         <button type="button" class="icon-btn" id="bellBtn" aria-label="Pemberitahuan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
           <span class="bell-n hidden" id="bellN">0</span>
+        </button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Alihkan mode gelap / terang" title="Mode Gelap / Terang">
+          <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+          <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         </button>
         <button type="button" class="icon-btn" id="menuBtn" aria-label="Menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -663,8 +704,8 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
                   <select id="r-budget"><option value="0">Fleksibel</option><option value="1000000">Di bawah Rp 1 juta</option><option value="3000000">Rp 1-3 juta</option><option value="6000000">Rp 3-6 juta</option><option value="10000000">Rp 6-10 juta</option><option value="25000000">Di atas Rp 10 juta</option></select>
                 </div>
                 <div class="field">
-                  <label for="r-payer">Penjamin</label>
-                  <select id="r-payer"><option>Pribadi / umum</option><option>Asuransi swasta</option><option>Perusahaan</option><option>BPJS (Kamala)</option></select>
+                  <label for="r-payer">Penjaminan</label>
+                  <select id="r-payer"><option value="Pribadi / umum">Pribadi (OOP)</option><option value="Asuransi swasta">Asuransi</option><option value="Perusahaan">Perusahaan</option><option value="BPJS (Kamala)">BPJS (Kamala)</option></select>
                 </div>
               </div>
               <div class="field">
@@ -707,15 +748,13 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
                 <label for="ratingText">Kesan</label>
                 <textarea id="ratingText" maxlength="500" placeholder="Ceritakan pengalaman Anda…"></textarea>
               </div>
-              <div class="filter-row">
-                <div class="field">
-                  <label for="rKritik">Kritik / Saran</label>
-                  <textarea id="rKritik" maxlength="800" placeholder="Kritik atau saran untuk kami"></textarea>
-                </div>
-                <div class="field">
-                  <label for="rPesan">Pesan</label>
-                  <textarea id="rPesan" maxlength="500" placeholder="Pesan untuk tim kami"></textarea>
-                </div>
+              <div class="field">
+                <label for="rKritik">Kritik / Saran</label>
+                <textarea id="rKritik" maxlength="800" placeholder="Kritik atau saran untuk kami"></textarea>
+              </div>
+              <div class="field">
+                <label for="rPesan">Pesan</label>
+                <textarea id="rPesan" maxlength="500" placeholder="Pesan untuk tim kami"></textarea>
               </div>
               <input id="rWeb" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px" />
               <button type="submit" class="btn primary" style="width:100%">Kirim Penilaian</button>
@@ -806,7 +845,7 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
           <p class="empty-note" id="pkgEmpty">Tidak ada paket layanan yang cocok. Coba kata kunci atau kategori lain.</p>
         </section>
 
-        <p class="proto-note">Prototipe tampilan — nama paket dan harga di atas adalah data contoh.</p>
+        <p class="proto-note">Tarif dan ketersediaan paket dapat berubah sewaktu-waktu — konfirmasi ke petugas sebelum datang.</p>
       </main>
 
       <!-- ================= CEK DATA ================= -->
@@ -849,10 +888,6 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Booking <b>baru dieksekusi setelah Anda menekan “Ya, ini data saya”</b>. Jika data tidak ditemukan, silakan daftar dulu melalui petugas.</span></li>
           </ul>
         </div>
-
-        
-
-        <p class="proto-note">Hasil pencarian ditampilkan ter-mask. Booking hanya dieksekusi setelah Anda mengonfirmasi “Ya, ini data saya”.</p>
       </main>
 
       <!-- ================= LAYANAN & BANTUAN ================= -->
@@ -867,7 +902,7 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg>
             Emergency Call
           </button>
-          <div class="done-note" id="emgNote">Tombol ini menghubungi nomor SPGDT / IGD RS Hermina Balikpapan.</div>
+          <div class="done-note" id="emgNote">Tombol ini menghubungi nomor SPGDT (IGD) RS Hermina Balikpapan.</div>
         </div>
 
         <!-- Tanya tarif -->
@@ -900,21 +935,21 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
         <section id="sec-tele">
           <h2 class="sec">Telemedicine</h2>
           <div class="glass-card">
-            <p class="sub" style="margin:0 0 14px;font-size:14px">Daftar konsultasi jarak jauh: isi data berikut, petugas akan menghubungi Anda untuk mengatur sesi telemedicine.</p>
+            <p class="sub" style="margin:0 0 14px;font-size:14px">Daftar konsultasi jarak jauh: isi data berikut, petugas akan menghubungi Anda untuk mengatur sesi Telemedicine.</p>
             <form id="teleForm">
               <div class="field">
                 <span class="fld-label">Pilih Petugas</span>
                 <div class="staff-list" id="teleStaff"></div>
               </div>
-              <div class="field"><label for="tName">Nama Lengkap</label><input id="tName" type="text" placeholder="Sesuai KTP" /></div>
-              <div class="field"><label for="tAddr">Alamat</label><input id="tAddr" type="text" placeholder="Alamat domisili" /></div>
+              <div class="field"><label for="tName">Nama Pasien</label><input id="tName" type="text" placeholder="Sesuai KTP" /></div>
+              <div class="field"><label for="tAddr">Alamat Pasien</label><input id="tAddr" type="text" placeholder="Alamat domisili" /></div>
               <div class="filter-row">
                 <div class="field">
                   <label for="tSpec">Spesialisasi</label>
                   <select id="tSpec"></select>
                 </div>
                 <div class="field">
-                  <label for="tDoc">Dokter</label>
+                  <label for="tDoc">Dokter yang Dituju</label>
                   <select id="tDoc"></select>
                 </div>
               </div>
@@ -943,7 +978,7 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
               <div class="field"><label for="aName">Nama Pemesan</label><input id="aName" type="text" placeholder="Nama Anda sebagai pemesan" /></div>
               <div class="field"><label for="aPat">Nama Pasien</label><input id="aPat" type="text" placeholder="Nama pasien yang dijemput" /></div>
               <div class="filter-row">
-                <div class="field"><label for="aTel">No. Telepon Penelpon</label><input id="aTel" type="tel" placeholder="08xxxxxxxxxx" /></div>
+                <div class="field"><label for="aTel">Nomor Telepon Pemesan</label><input id="aTel" type="tel" placeholder="08xxxxxxxxxx" /></div>
                 <div class="field">
                   <label for="aNeed">Kebutuhan</label>
                   <select id="aNeed"><option>Ambulans gawat darurat</option><option>Ambulans transport (rujukan)</option><option>Ambulans jenazah</option></select>
@@ -1113,7 +1148,7 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
       <h3 id="bookTitle">Formulir Booking</h3>
       <p class="sheet-sub" id="bookDoctor">Dokter: —</p>
       <form id="bookForm">
-        <label style="display:block;font-size:13px;font-weight:650;color:var(--ink-2);margin:0 2px 8px">Pilih Petugas</label>
+        <span class="fld-label">Pilih Petugas</span>
         <div class="staff-list" id="bookStaff" role="radiogroup" aria-label="Pilih petugas"></div>
         <div class="field"><label for="bkName">Nama Lengkap Pasien</label><input id="bkName" type="text" placeholder="Sesuai KTP" autocomplete="off" /></div>
         <div class="field"><label for="bkAddr">Alamat</label><input id="bkAddr" type="text" placeholder="Alamat domisili" autocomplete="off" /></div>
@@ -1129,8 +1164,8 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
           <div class="field"><label for="bkDate">Tanggal Rencana</label><input id="bkDate" type="date" /></div>
         </div>
         <div class="field">
-          <label for="bkPay">Penjamin</label>
-          <select id="bkPay"><option>Non BPJS</option><option>Asuransi</option><option>Perusahaan</option></select>
+          <label for="bkPay">Penjaminan</label>
+          <select id="bkPay"><option value="Pribadi" selected>Pribadi (OOP)</option><option value="Asuransi (Non BPJS)">Asuransi</option><option value="Perusahaan">Perusahaan</option></select>
         </div>
         <div class="field"><label for="bkNik">NIK (KTP)</label><input id="bkNik" type="text" inputmode="numeric" placeholder="16 digit NIK" autocomplete="off" /></div>
         <div class="filter-row">
