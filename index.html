@@ -77,8 +77,7 @@
         box-shadow:0 8px 24px rgba(23,68,45,.10);
         padding:10px 14px;
       }
-      .mark{width:48px;height:48px;border-radius:15px;flex:none;background:#fff;border:1px solid var(--stroke);display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 14px rgba(10,122,75,.18)}
-      .mark img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;padding:6px;display:block}
+      /* .mark / .mark img: aturan lama DIHAPUS di Perbaikan 4 — lihat blok final di akhir berkas CSS kedua */
       .topbar .tt{flex:1;min-width:0}
       .topbar .tt b{display:block;font-size:15.5px;letter-spacing:-.02em;line-height:1.15}
       .topbar .tt span{display:block;font-size:12px;color:var(--ink-3);margin-top:1px}
@@ -535,7 +534,7 @@ html.dark table.admin .acts button{background:rgba(255,255,255,.08);color:var(--
 html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
 
     
-/* ================= PERBAIKAN 3 (Des 2026): petugas, footer, logo ================= */
+/* ================= PERBAIKAN 3 (Des 2026): petugas, footer ================= */
 /* 1) Pilih Petugas SATU BARIS: aturan ini harus menang dari `.field label{display:block}`
       (spesifisitas .field label = 0,1,1 > .staff-opt = 0,1,0 — itulah sebabnya dulu bertumpuk). */
 .field label.staff-opt,.staff-list .staff-opt{display:flex;align-items:center;gap:11px;text-align:left}
@@ -545,17 +544,34 @@ html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
 .staff-opt .staff-meta{min-width:0;display:block;line-height:1.35}
 .staff-opt .staff-meta b{font-weight:700}
 .staff-opt .staff-meta small{display:block;color:var(--ink-3);font-size:12px;font-weight:500;margin-top:1px}
-/* Mode gelap: kartu petugas di dalam .wa-card diberi kaca gelap agar teks tetap terbaca */
-html.dark .wa-card .staff-opt{background:rgba(6,32,20,.62)}
+/* Aturan lama `html.dark .wa-card .staff-opt{...}` DIHAPUS di Perbaikan 4:
+   kaca gelap kini berlaku di KEDUA mode (lihat blok final di bawah). */
 /* 2) Kredit pengembang menyatu dengan footer (di bawah baris copyright) */
 footer.foot .dev-by{display:block;margin-top:2px}
 footer.foot .dev-by b{color:var(--ink-2);font-weight:700}
 footer.foot-mini{margin-top:26px}
-/* 3) Logo lebih lega di desktop agar karya logo tampil utuh */
+/* ================= PERBAIKAN 4 (Des 2026): logo utuh, kontras wa-card, footer mini ================= */
+/* 1) LOGO FINAL — tanpa kotak pemotong. Semua aturan .mark/.mark img lama sudah dihapus;
+      blok ini satu-satunya yang mengatur logo dan sengaja ditaruh paling akhir CSS.
+      Wadah transparan tanpa overflow/bingkai; img tinggi tetap + width:auto sehingga
+      logo potret 120x160 tampil UTUH termasuk tulisan HERMINA di bagian bawah. */
+.mark{flex:none;display:flex;align-items:center;width:auto;height:auto;margin:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.mark img{height:46px;width:auto;max-width:none;max-height:none;object-fit:contain;display:block;padding:0;border:0}
 @media (min-width:1024px){
-  .mark{width:52px;height:52px;border-radius:17px}
-  .mark img{padding:7px}
+  .mark img{height:50px}
 }
+/* 2) KONTRAS PETUGAS DI .wa-card (Konsultasi, halaman Bantuan): kartu selalu gradasi hijau
+      di kedua mode, jadi opsi petugas selalu kaca gelap + teks putih.
+      Terukur: nama #fff = 11,50:1 (ujung gradasi terang) s.d. 13,35:1 (ujung gelap);
+      peran rgba(255,255,255,.85) = 8,76:1. Aturan ini (0,2,0) juga mengalahkan
+      `a.staff-opt{color:inherit}` (0,1,1) — penyebab lama nama petugas berwarna putih
+      di atas latar terang pada mode terang (hanya 1,15:1). */
+.wa-card .staff-opt{background:rgba(6,32,20,.62);color:#fff;border-color:rgba(255,255,255,.28)}
+.wa-card .staff-opt .staff-meta b{color:#fff}
+.wa-card .staff-opt .staff-meta small{color:rgba(255,255,255,.85)}
+/* 3) Footer mini selalu membentang selebar halaman & rata tengah, termasuk saat menjadi
+      anak grid multi-kolom desktop (mis. halaman Bantuan) */
+footer.foot-mini{grid-column:1/-1;width:100%;text-align:center}
 </style>
   </head>
   <body>
