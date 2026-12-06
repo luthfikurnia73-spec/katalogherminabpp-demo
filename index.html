@@ -384,9 +384,6 @@ button{font-family:var(--font)}
 .demo-banner button{margin-left:auto;flex:none;background:rgba(255,255,255,.18);border:0;color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:12px}
 .demo-banner.hide{display:none}
 
-/* Sidebar desktop: hanya tampil >=1024px */
-.desk-nav{display:none}
-
 /* Grid dinamis */
 .promo-grid,.pop-grid,#mcuGrid,#pkgGrid,#docList{display:grid;gap:14px}
 .promo-grid .promo{margin:0}
@@ -438,22 +435,13 @@ html.dark .leaflet-tile{filter:invert(.92) hue-rotate(180deg) brightness(.9) con
 
 /* ================= DESKTOP MANDIRI (>=1024px) ================= */
 @media (min-width:1024px){
-  body{padding-left:278px}
-  .desk-nav{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:278px;z-index:55;padding:22px 18px;background:var(--glass);backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);border-right:1px solid var(--stroke);overflow-y:auto}
-  .desk-brand{display:flex;gap:11px;align-items:center;padding:2px 6px 16px}
-  .desk-brand .mark{width:40px;height:40px;border-radius:13px;background:#fff;border:1px solid var(--stroke);display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .desk-brand .mark img{width:100%;height:100%;object-fit:contain;padding:3px;display:block}
-  .desk-brand b{display:block;font-size:15.5px;letter-spacing:-.02em}
-  .desk-brand span{font-size:12px;color:var(--ink-3)}
-  .desk-menu{display:flex;flex-direction:column;gap:4px}
-  .desk-menu button{display:flex;align-items:center;gap:9px;text-align:left;border:0;background:transparent;padding:11px 13px;border-radius:14px;font-size:14.5px;font-weight:600;color:var(--ink-2);cursor:pointer;transition:background .18s,color .18s}
-  .desk-menu button:hover{background:var(--green-soft)}
-  .desk-menu button.on{background:var(--green);color:#fff}
-  .desk-menu.small button{font-size:13.5px;font-weight:550;padding:9px 13px}
-  .desk-sub{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:18px 6px 7px}
-  .desk-foot{margin-top:auto;padding:14px 6px 2px;font-size:12px;line-height:1.6;color:var(--ink-3);border-top:1px solid var(--stroke)}
-  .app{max-width:1520px;margin:0 auto;padding:0 34px 48px}
-  .tabbar{display:none}
+  .app{max-width:1520px;margin:0 auto;padding:0 34px 156px}
+  /* Dock bawah diperlebar (pengganti sidebar): melayang di tengah, tidak menutupi isi
+     karena .app diberi padding-bottom 156px > tinggi total dock (~102px) */
+  nav.tabbar{width:min(880px,calc(100vw - 64px));bottom:18px;padding:9px;gap:6px;border-radius:42px}
+  nav.tabbar button{height:64px;font-size:12.5px;border-radius:33px;gap:4px}
+  nav.tabbar button svg{width:26px;height:26px}
+  .toast{bottom:126px}
   .topbar{position:sticky;top:0;z-index:40;padding-top:14px}
   .sheet{width:min(620px,94vw);bottom:22px;border-radius:30px;max-height:92vh}
   /* Beranda: komposisi lebar */
@@ -544,9 +532,13 @@ html.dark table.admin th{background:rgba(47,191,113,.13);color:#7de2ae}
 html.dark table.admin td{border-top-color:rgba(255,255,255,.08)}
 html.dark table.admin .acts button{background:rgba(255,255,255,.08);color:var(--ink)}
 /* Mode gelap: isian hijau untuk teks putih tidak memakai hijau terang variabel */
-html.dark .chip.on,html.dark .desk-menu button.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
+html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
 
-    </style>
+    
+/* Kredit pengembang: tampil di semua halaman (elemen bersama di luar <main>) */
+.dev-credit{margin:30px 0 4px;text-align:center;font-size:12.5px;line-height:1.7;color:var(--ink-3)}
+.dev-credit b{color:var(--ink-2);font-weight:700}
+</style>
   </head>
   <body>
 
@@ -556,33 +548,6 @@ html.dark .chip.on,html.dark .desk-menu button.on,html.dark .b-padma{background:
         <span><b>SITUS DEMO</b> — tampilan baru (mobile iOS + desktop) sedang diuji. Terhubung ke data &amp; fitur utama yang sama; situs live tidak berubah.</span>
         <button type="button" id="demoBannerClose" aria-label="Tutup banner demo">✕</button>
       </div>
-
-      <!-- Navigasi desktop (khusus layar lebar) -->
-      <aside class="desk-nav" id="deskNav" aria-label="Navigasi desktop">
-        <div class="desk-brand">
-          <div class="mark"><img src="logo-hermina.png" alt="Logo RS Hermina Balikpapan" /></div>
-          <div><b>Katalog Hermina</b><span>RS Hermina Balikpapan</span></div>
-        </div>
-        <nav class="desk-menu">
-          <button type="button" data-go="beranda">Beranda</button>
-          <button type="button" data-go="jadwal">Jadwal Dokter</button>
-          <button type="button" data-go="paket">Paket &amp; Promo</button>
-          <button type="button" data-go="cek-data">Cek Data Saya</button>
-          <button type="button" data-go="bantuan">Layanan &amp; Bantuan</button>
-        </nav>
-        <div class="desk-sub">Layanan cepat</div>
-        <nav class="desk-menu small">
-          <button type="button" data-go="beranda" data-anchor="sec-promo">Promo</button>
-          <button type="button" data-go="beranda" data-anchor="sec-rekomendasi">Rekomendasi AI</button>
-          <button type="button" data-go="bantuan" data-anchor="sec-konsultasi">Konsultasi</button>
-          <button type="button" data-go="bantuan" data-anchor="sec-tele">Telemedicine</button>
-          <button type="button" data-go="bantuan" data-anchor="sec-tanya">Tanya Tarif &amp; Layanan</button>
-          <button type="button" data-go="bantuan" data-anchor="sec-ambulans">Pesan Ambulans</button>
-          <button type="button" id="deskTheme">Mode Gelap / Terang</button>
-          <button type="button" id="deskAdmin">Login Admin</button>
-        </nav>
-        <div class="desk-foot">IGD &amp; SPGDT 24 Jam<br />Call Center Hermina 1500-488</div>
-      </aside>
 
 
       <!-- ================= SPGDT BAR ================= -->
@@ -1080,6 +1045,8 @@ html.dark .chip.on,html.dark .desk-menu button.on,html.dark .b-padma{background:
         <button type="button" class="btn red" id="adminLogout" style="width:100%;margin-top:14px">Keluar dari Admin</button>
       </main>
     </div>
+
+      <p class="dev-credit">Developed by <b>Luthfi Kurnia, S.KM</b></p>
 
     <!-- ================= BOTTOM NAV ================= -->
     <nav class="tabbar" aria-label="Navigasi utama">
