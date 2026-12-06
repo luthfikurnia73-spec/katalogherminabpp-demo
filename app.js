@@ -1,0 +1,1248 @@
+'use strict';
+/* ============================================================
+   KATALOG RS HERMINA BALIKPAPAN — DEMO v2 (tampilan prototipe iOS + desktop)
+   Logika meniru persis situs live: endpoint & aksi Apps Script yang sama,
+   format pesan WhatsApp yang sama, alur admin yang sama.
+   ============================================================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzgzEkdr4DHS39WtneK1wkxgkHhVoE-Qnwk8-dd70M3w2WeaYoys7FA3bIaS3U4DYrz0A/exec';
+window.API_URL = API_URL; // dipakai jadwal-afya.js
+const WA_NUMBER = '628115555123';
+const SPGDT_NUMBER = '6281257793819';
+const DEFAULT_SET = {
+  hero_title: 'Layanan kesehatan keluarga, dekat dari rumah Anda.',
+  hero_text: 'Lihat promo, katalog Paket MCU, paket layanan, jadwal dokter, dan daftar telemedicine dari satu halaman.',
+  greeting_paket: 'Halo Bapak/ Ibu', greeting_tele: 'Halo Ibu', greeting_booking: 'Halo Bapak/ Ibu',
+  mcu_note: 'Tarif 2026. Rincian pemeriksaan dan total harga per paket. Syarat dan ketentuan berlaku.',
+  jadwal_update: 'Oktober 2026',
+  jadwal_note: 'Jadwal dokter sewaktu-waktu dapat berubah. Bisa chat petugas dan Instagram kami untuk info lebih lanjut :)',
+  instagram_url: 'https://www.instagram.com/rsuherminabalikpapan', instagram_label: '@rsuherminabalikpapan',
+  info_nonbpjs: 'Poliklinik Padma (Non BPJS). Pendaftaran: 08115422525 (chat only) atau aplikasi Halo Hermina.',
+  info_bpjs: 'Poliklinik Kamala (BPJS). Pendaftaran melalui Mobile JKN.',
+  jkn_android: 'https://play.google.com/store/apps/details?id=app.bpjs.mobile&hl=id',
+  jkn_ios: 'https://apps.apple.com/id/app/mobile-jkn/id1237601115',
+  spgdt_text: 'IGD & Layanan SPGDT 24 Jam',
+  spgdt_sub: 'Ambulans dan gawat darurat, ketuk untuk chat WhatsApp',
+  spgdt_message: 'Halo SPGDT RS Hermina Balikpapan, saya membutuhkan bantuan IGD/ambulans.',
+  footer_text: 'Tarif dan jadwal dapat berubah; konfirmasi ke petugas sebelum datang. Call Center Hermina 1500-488 · herminahospitals.com',
+  doctor_sync: 'on'
+};
+const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+const S = {
+  promos: [], mcu: [], packages: [], docRows: [], contacts: [],
+  set: Object.assign({}, DEFAULT_SET), groups: [],
+  mcuCat: '', pkgCat: '', payer: '', docLimit: 24, slide: 0, timer: null, hlCat: '',
+  token: sessionStorage.getItem('hm_token') || '',
+  admin: (() => { try { return JSON.parse(sessionStorage.getItem('hm_admin') || 'null'); } catch (e) { return null; } })()
+};
+let BOOK = null, ORDER = { kind: 'mcu', item: null, opts: [] }, RS = 0, NT = [];
+const NK = 'hm_notif_seen', NF = 'hm_notif_first';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const safeUrl = u => { u = String(u || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; };
+const waLink = (num, msg) => 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
+const initials = name => String(name || '?').replace(/^(drg?|dr)\.\s*/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const AV = ['av1', 'av2', 'av3', 'av4', 'av5', 'av6'];
+const avClass = name => AV[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+function toast(msg, ms) {
+  const t = $('toast'); if (!t) return;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms || 2600);
+}
+
+/* ---------- API (pola sama seperti live) ---------- */
+async function apiGet(action) {
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(API_URL + '?action=' + action, { signal: ctl.signal });
+    const j = await r.json();
+    if (!j.success) throw new Error(j.error || 'Gagal memuat data');
+    return j.data;
+  } finally { clearTimeout(to); }
+}
+async function apiPost(body) {
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
+    return await r.json();
+  } finally { clearTimeout(to); }
+}
+function logLead(name, service, notes) {
+  apiPost({ action: 'submitLead', name: name, service: service, notes: notes }).catch(() => {});
+}
+/* Kunjungan tercatat (statistik katalog) */
+try {
+  let v = localStorage.getItem('vid');
+  if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('vid', v); }
+  apiPost({ action: 'trackVisit', vid: v, page: 'home' }).catch(() => {});
+} catch (e) {}
+
+/* ---------- Kontak petugas ---------- */
+function forPurpose(p) {
+  const list = S.contacts.filter(c => String(c.purposes || 'paket').split(',').map(x => x.trim()).includes(p));
+  if (list.length) return list;
+  return p === 'igd' ? [{ label: 'SPGDT 24 Jam', number: SPGDT_NUMBER }] : [{ label: 'Pendaftaran', number: WA_NUMBER }];
+}
+function staffRadios(el, purpose, name) {
+  if (!el) return;
+  el.innerHTML = forPurpose(purpose).map((c, i) =>
+    `<label class="staff-opt"><input type="radio" name="${name}" value="${i}" ${i === 0 ? 'checked' : ''}><span class="av ${avClass(c.label)}">${esc(initials(c.label))}</span><span>${esc(c.label)}<small>Petugas ${esc(purpose)}</small></span></label>`).join('');
+}
+function pickedStaff(purpose, name) {
+  const r = document.querySelector(`input[name="${name}"]:checked`);
+  return forPurpose(purpose)[r ? +r.value : 0];
+}
+function staffBtns(msg) {
+  return forPurpose('paket').map(c => `<a class="btn ghost" target="_blank" rel="noopener" href="${waLink(c.number, 'Halo ' + c.label + ', ' + msg)}">${esc(c.label)}</a>`).join('');
+}
+
+/* ---------- Muat data (cache lokal + backend, seperti live) ---------- */
+function buildGroups() {
+  const map = {};
+  S.docRows.forEach(r => {
+    const k = (r.payer || 'Non BPJS') + '|' + r.name;
+    const g = map[k] || (map[k] = { name: r.name, spec: r.specialization, payer: r.payer || 'Non BPJS', days: {} });
+    g.days[r.day] = r.schedule;
+  });
+  S.groups = Object.values(map).sort((a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
+}
+function applySettings() {
+  const map = { heroTitle: 'hero_title', heroText: 'hero_text', mcuNote: 'mcu_note', jadwalUpdate: 'jadwal_update', jadwalNote: 'jadwal_note', spgdtText: 'spgdt_text', spgdtSub: 'spgdt_sub', footerText: 'footer_text' };
+  Object.keys(map).forEach(id => { const el = $(id); if (el) el.textContent = S.set[map[id]] || ''; });
+  const ig = forPurpose('igd')[0];
+  $('spgdtBar').onclick = () => window.open(waLink(ig.number, S.set.spgdt_message || ''), '_blank', 'noopener');
+  $('emgLink').onclick = () => { location.href = 'tel:+' + ig.number; };
+  const emgBig = $('emgBigBtn'); if (emgBig) emgBig.onclick = () => { location.href = 'tel:+' + ig.number; };
+  $('igBtn').onclick = () => window.open(safeUrl(S.set.instagram_url) || '#', '_blank', 'noopener');
+  $('igBtn').textContent = 'Instagram RS ' + (S.set.instagram_label || '');
+}
+async function loadAll(silent) {
+  try {
+    const c = JSON.parse(localStorage.getItem('hm_cache') || 'null');
+    if (c && !S.promos.length) {
+      Object.assign(S, { promos: c.p, mcu: c.m, packages: c.k, docRows: c.d, contacts: c.c });
+      S.set = Object.assign({}, DEFAULT_SET, c.s); buildGroups(); renderAll();
+    }
+  } catch (e) {}
+  try {
+    const [p, m, k, d, c, st] = await Promise.all([apiGet('getPromos'), apiGet('getMcu'), apiGet('getPackages'), apiGet('getDoctors'), apiGet('getContacts'), apiGet('getSettings')]);
+    Object.assign(S, { promos: p || [], mcu: m || [], packages: k || [], docRows: d || [], contacts: c || [] });
+    S.set = Object.assign({}, DEFAULT_SET, st || {});
+    try { localStorage.setItem('hm_cache', JSON.stringify({ p, m, k, d, c, s: st })); } catch (e) {}
+    buildGroups(); renderAll();
+  } catch (e) {
+    if (!S.groups.length && !silent) toast('Gagal memuat data dari server. Periksa koneksi Anda.', 4000);
+    renderAll();
+  }
+}
+function renderAll() {
+  applySettings(); renderCarousel(); renderPromoGrid(); renderMcuChips(); renderMcu();
+  renderPkgChips(); renderPkgs(); renderPayer(); fillSpecs(); renderDoctors(); fillTele(); fillAmb(); renderKonsul();
+  openFromHash();
+}
+
+/* ---------- Carousel & promo ---------- */
+function activePromos() {
+  const today = new Date().toISOString().slice(0, 10);
+  return S.promos.filter(p => String(p.isActive) !== 'false' && p.isActive !== false &&
+    (!p.startDate || String(p.startDate).slice(0, 10) <= today) && (!p.endDate || String(p.endDate).slice(0, 10) >= today));
+}
+function promoPrice(p) {
+  return p.price ? rp(p.price) : (p.discountDetails ? esc(p.discountDetails) : '');
+}
+function renderCarousel() {
+  const list = activePromos().filter(p => !S.hlCat || (p.category || 'Promo') === S.hlCat);
+  const track = $('carTrack'), dots = $('carDots');
+  if (!track) return;
+  track.innerHTML = list.map((p, i) => `
+    <div class="slide" data-slide="${i}" style="background:linear-gradient(135deg,#0d8a55,#065c38)">
+      <small>${esc(p.category || 'Promo')}</small><h3>${esc(p.title)}</h3>
+      <p>${esc(p.description || '')}</p>
+      ${p.price ? `<div class="price">${rp(p.price)}</div>` : (p.discountDetails ? `<div class="price">${esc(p.discountDetails)}</div>` : '')}
+    </div>`).join('');
+  dots.innerHTML = list.map((_, i) => `<span class="${i === S.slide ? 'on' : ''}"></span>`).join('');
+  $('carCount').textContent = list.length ? (Math.min(S.slide + 1, list.length) + ' / ' + list.length) : '';
+  track.querySelectorAll('.slide').forEach((el, i) => el.addEventListener('click', () => showItem('promo', activePromos().indexOf(list[i]))));
+  goSlide(Math.min(S.slide, Math.max(0, list.length - 1)), true);
+  restartTimer();
+  /* chips kategori highlight */
+  const cats = [...new Set(activePromos().map(p => p.category || 'Promo'))];
+  $('hlChips').innerHTML = cats.length > 1 ? [''].concat(cats).map(c =>
+    `<button type="button" class="chip ${S.hlCat === c ? 'on' : ''}" data-hl="${esc(c)}">${c === '' ? 'Semua Highlight' : esc(c)}</button>`).join('') : '';
+  $('hlChips').querySelectorAll('[data-hl]').forEach(b => b.addEventListener('click', () => { S.hlCat = b.dataset.hl; S.slide = 0; renderCarousel(); }));
+}
+function goSlide(i, skipAnim) {
+  const list = activePromos().filter(p => !S.hlCat || (p.category || 'Promo') === S.hlCat);
+  if (!list.length) return;
+  S.slide = (i + list.length) % list.length;
+  const track = $('carTrack');
+  track.style.transform = `translateX(-${S.slide * 100}%)`;
+  $('carDots').querySelectorAll('span').forEach((d, j) => d.classList.toggle('on', j === S.slide));
+  $('carCount').textContent = (S.slide + 1) + ' / ' + list.length;
+}
+function restartTimer() {
+  clearInterval(S.timer);
+  S.timer = setInterval(() => { if (!document.hidden) goSlide(S.slide + 1); }, 6000);
+}
+function renderPromoGrid() {
+  const el = $('promoGrid'); if (!el) return;
+  const list = activePromos();
+  el.innerHTML = list.length ? list.map(p => `
+    <div class="promo p1">
+      <small>${esc(p.category || 'Promo')}</small><h3>${esc(p.title)}</h3>
+      <p>${esc(p.description || '')}</p>
+      ${p.price ? `<div class="price">${rp(p.price)}</div>` : ''}
+      <div class="paket-btns" style="margin-top:10px">
+        <button type="button" class="btn ghost" data-promo-detail="${S.promos.indexOf(p)}">Detail</button>
+        <button type="button" class="btn primary" data-promo-order="${S.promos.indexOf(p)}">Pesan</button>
+      </div>
+    </div>`).join('') : '<p class="hint">Belum ada promo aktif saat ini.</p>';
+  el.querySelectorAll('[data-promo-detail]').forEach(b => b.addEventListener('click', () => showItem('promo', +b.dataset.promoDetail)));
+  el.querySelectorAll('[data-promo-order]').forEach(b => b.addEventListener('click', () => openOrder('promo', +b.dataset.promoOrder)));
+}
+
+/* ---------- Chips kategori generik ---------- */
+function chipRow(el, values, current, cb) {
+  if (!el) return;
+  el.innerHTML = [''].concat(values).map(v =>
+    `<button type="button" class="chip ${current === v ? 'on' : ''}" data-v="${esc(v)}">${v === '' ? 'Semua' : esc(v)}</button>`).join('');
+  el.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => cb(ch.dataset.v)));
+}
+
+/* ---------- MCU ---------- */
+function renderMcuChips() { chipRow($('mcuChips'), [...new Set(S.mcu.map(m => m.category).filter(Boolean))], S.mcuCat, v => { S.mcuCat = v; renderMcuChips(); renderMcu(); }); }
+function renderMcu() {
+  const q = ($('mcuSearch').value || '').toLowerCase();
+  const list = S.mcu.map((m, i) => ({ m, i })).filter(({ m }) =>
+    (!S.mcuCat || m.category === S.mcuCat) && (m.name + ' ' + lines(m.items).join(' ')).toLowerCase().includes(q));
+  $('mcuGrid').innerHTML = list.map(({ m, i }) => `
+    <div class="card">
+      <div class="paket-head"><h3>${esc(m.name)}</h3><span class="tag">${esc(m.category || '')}</span></div>
+      <p class="paket-desc">${lines(m.items).length} pemeriksaan</p>
+      <div class="paket-foot"><div class="paket-price"><b>${rp(m.total)}</b></div>
+      <div class="paket-btns">
+        <button type="button" class="btn ghost" data-mcu-detail="${i}">Rincian</button>
+        <button type="button" class="btn primary" data-mcu-order="${i}">Pesan</button>
+      </div></div>
+    </div>`).join('');
+  $('mcuEmpty').style.display = list.length ? 'none' : 'block';
+  $('mcuGrid').querySelectorAll('[data-mcu-detail]').forEach(b => b.addEventListener('click', () => showItem('mcu', +b.dataset.mcuDetail)));
+  $('mcuGrid').querySelectorAll('[data-mcu-order]').forEach(b => b.addEventListener('click', () => openOrder('mcu', +b.dataset.mcuOrder)));
+}
+
+/* ---------- Paket Layanan ---------- */
+function opts(p) {
+  return lines(p.options).map(l => { const a = l.split('|'); return { label: (a[0] || '').trim(), price: Number(String(a[1] || '').replace(/\D/g, '')) || 0 }; });
+}
+function renderPkgChips() { chipRow($('pkgChips'), [...new Set(S.packages.map(p => p.category).filter(Boolean))], S.pkgCat, v => { S.pkgCat = v; renderPkgChips(); renderPkgs(); }); }
+function pkgPrice(p) { const o = opts(p).map(x => x.price).filter(Boolean); return o.length ? Math.min(...o) : 0; }
+function renderPkgs() {
+  const q = ($('pkgSearch').value || '').toLowerCase();
+  const list = S.packages.map((p, i) => ({ p, i })).filter(({ p }) =>
+    (!S.pkgCat || p.category === S.pkgCat) && (p.name + ' ' + (p.description || '')).toLowerCase().includes(q));
+  $('pkgGrid').innerHTML = list.map(({ p, i }) => `
+    <div class="card">
+      <div class="paket-head"><h3>${esc(p.name)}</h3><span class="tag">${esc(p.category || '')}</span></div>
+      <p class="paket-desc">${esc(p.description || '')}</p>
+      <div class="paket-foot"><div class="paket-price">${pkgPrice(p) ? '<b>' + rp(pkgPrice(p)) + '</b>' : '<b>Lihat rincian</b>'}</div>
+      <div class="paket-btns">
+        <button type="button" class="btn ghost" data-pkg-detail="${i}">Detail</button>
+        <button type="button" class="btn primary" data-pkg-order="${i}">Pesan</button>
+      </div></div>
+    </div>`).join('');
+  $('pkgEmpty').style.display = list.length ? 'none' : 'block';
+  $('pkgGrid').querySelectorAll('[data-pkg-detail]').forEach(b => b.addEventListener('click', () => showItem('pkg', +b.dataset.pkgDetail)));
+  $('pkgGrid').querySelectorAll('[data-pkg-order]').forEach(b => b.addEventListener('click', () => openOrder('pkg', +b.dataset.pkgOrder)));
+}
+
+/* ---------- Detail paket/promo (sheet) ---------- */
+let DETAIL = { kind: 'mcu', idx: 0 };
+function bullets(details) {
+  let html = '', inList = false;
+  lines(details).forEach(l => {
+    if (l.endsWith(':')) { if (inList) { html += '</ul>'; inList = false; } html += `<p class="bh">${esc(l.slice(0, -1))}</p>`; }
+    else { if (!inList) { html += '<ul class="inc">'; inList = true; } html += `<li>${CHECK_SVG}<span>${esc(l)}</span></li>`; }
+  });
+  if (inList) html += '</ul>';
+  return html;
+}
+function showItem(kind, idx) {
+  DETAIL = { kind, idx };
+  const it = kind === 'mcu' ? S.mcu[idx] : kind === 'promo' ? S.promos[idx] : S.packages[idx];
+  if (!it) return;
+  $('paketTitle').textContent = kind === 'promo' ? it.title : it.name;
+  $('paketHarga').textContent = kind === 'mcu' ? rp(it.total) : kind === 'promo' ? (it.price ? rp(it.price) : (it.discountDetails || '-')) : (pkgPrice(it) ? 'Mulai ' + rp(pkgPrice(it)) : '-');
+  let isi = '', terms = '';
+  if (kind === 'mcu') isi = bullets(it.items);
+  else if (kind === 'promo') { isi = (it.description ? `<p class="sheet-sub">${esc(it.description)}</p>` : '') + bullets(it.details); }
+  else {
+    isi = (it.description ? `<p class="sheet-sub">${esc(it.description)}</p>` : '') + bullets(it.details);
+    const o = opts(it);
+    if (o.length) isi += '<p class="bh">Pilihan &amp; harga</p><ul class="inc">' + o.map(x => `<li>${CHECK_SVG}<span>${esc(x.label)} — <b>${rp(x.price)}</b></span></li>`).join('') + '</ul>';
+    if (it.terms) terms = '<p class="bh">Syarat &amp; ketentuan</p>' + bullets(it.terms);
+    if (it.note) terms += `<p class="hint">${esc(it.note)}</p>`;
+  }
+  $('paketIsi').outerHTML = '<div id="paketIsi">' + isi + '</div>';
+  $('paketTerms').innerHTML = terms;
+  openSheet('sheetPaket');
+}
+
+/* ---------- Pesan paket (order via WhatsApp, format live) ---------- */
+function openOrder(kind, idx) {
+  const it = kind === 'mcu' ? S.mcu[idx] : kind === 'promo' ? S.promos[idx] : S.packages[idx];
+  if (!it) return;
+  ORDER = { kind, item: it, opts: kind === 'pkg' ? opts(it) : [] };
+  $('orderTitle').textContent = kind === 'mcu' ? 'Pesan Paket MCU' : 'Pesan Paket';
+  $('orderPackName').textContent = kind === 'promo' ? it.title : it.name;
+  staffRadios($('ordStaff'), 'paket', 'staff');
+  $('ordOptWrap').style.display = ORDER.opts.length ? '' : 'none';
+  $('ordOpt').innerHTML = ORDER.opts.map((o, i) => `<option value="${i}">${esc(o.label)} (${rp(o.price)})</option>`).join('');
+  $('ordDate').min = new Date().toISOString().slice(0, 10);
+  closeSheets(); openSheet('sheetOrder');
+}
+function sendOrder(ev) {
+  ev.preventDefault();
+  const staff = pickedStaff('paket', 'staff');
+  const kindLbl = ORDER.kind === 'mcu' ? 'paket MCU' : 'paket/promo';
+  const tgl = new Date($('ordDate').value + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const rencana = tgl + ($('ordNote').value.trim() ? ' (' + $('ordNote').value.trim() + ')' : '');
+  let pack = $('orderPackName').textContent.trim();
+  if (ORDER.opts.length) { const o = ORDER.opts[+$('ordOpt').value]; pack += ' - ' + o.label + ' (' + rp(o.price) + ')'; }
+  const msg = S.set.greeting_paket + ' ' + staff.label + ' saya mau Pesan ' + kindLbl + ' Rincian Sebagai Berikut :\nNama Pasien : ' +
+    $('ordName').value.trim() + '\nAlamat : ' + $('ordAddr').value.trim() + '\nNama Paket yang di ambil : ' + pack + '\nRencana Pelaksanaan : ' + rencana;
+  window.open(waLink(staff.number, msg), '_blank', 'noopener');
+  logLead($('ordName').value, 'Pesan ' + kindLbl + ': ' + pack, 'Rencana: ' + rencana + ' | Petugas: ' + staff.label + ' | Alamat: ' + $('ordAddr').value);
+  closeSheets(); $('orderForm').reset();
+  toast('Membuka WhatsApp petugas…');
+}
+
+/* ---------- Jadwal dokter ---------- */
+function afyaDoctorFor(name) {
+  if (!window.AFYA_JADWAL || !AFYA_JADWAL.doctors) return null;
+  return AFYA_JADWAL.doctors.find(d => d.name === name) || null;
+}
+function renderPayer() {
+  chipRow($('payerChips'), ['Non BPJS', 'BPJS'], S.payer, v => { S.payer = v; S.docLimit = 24; renderPayer(); renderDoctors(); });
+  $('payerChips').querySelectorAll('.chip').forEach(ch => {
+    const v = ch.dataset.v;
+    ch.textContent = v === '' ? 'Semua' : v === 'BPJS' ? 'Kamala (BPJS)' : 'Padma (Non BPJS)';
+  });
+  $('payerInfo').textContent = S.payer === 'BPJS' ? (S.set.info_bpjs || '') : S.payer === 'Non BPJS' ? (S.set.info_nonbpjs || '') : '';
+}
+function fillSpecs() {
+  const specs = [...new Set(S.groups.map(g => g.spec))];
+  const cur = $('doctorSpec').value;
+  $('doctorSpec').innerHTML = '<option value="">Semua spesialisasi</option>' + specs.map(s => `<option>${esc(s)}</option>`).join('');
+  $('doctorSpec').value = specs.includes(cur) ? cur : '';
+}
+function filteredGroups() {
+  const q = ($('jadwalSearch').value || '').toLowerCase();
+  const spec = $('doctorSpec').value, day = $('doctorDay').value;
+  return S.groups.map((g, i) => ({ g, i })).filter(({ g }) =>
+    (!S.payer || g.payer === S.payer) && (!spec || g.spec === spec) && (!day || g.days[day]) && g.name.toLowerCase().includes(q));
+}
+function dayListHtml(g) {
+  const today = DAYS[(new Date().getDay() + 6) % 7];
+  return '<ul class="daylist">' + DAYS.map(d =>
+    `<li class="${d === today ? 'today' : ''}"><span>${d}${d === today ? ' (hari ini)' : ''}</span><span>${g.days[d] ? esc(g.days[d]) : '<span class="off">Tidak praktik</span>'}</span></li>`).join('') + '</ul>';
+}
+function docCardHtml(g, i) {
+  const af = afyaDoctorFor(g.name);
+  const badge = (window.renderStatusBadge_ && af) ? `<div class="afya-slot">${renderStatusBadge_(af)}</div>` : '';
+  const kanal = af && window.kanalDokter_ ? kanalDokter_(af) : (g.payer === 'BPJS' ? 'MOBILE_JKN' : null);
+  const isJkn = g.payer === 'BPJS' || kanal === 'MOBILE_JKN';
+  return `
+  <div class="card doc-card">
+    <div class="doc"><div class="avatar ${avClass(g.name)}">${esc(initials(g.name))}</div><div class="info">
+      <h3><button type="button" class="doc-name-btn" data-doc-open="${i}">${esc(g.name)}</button></h3>
+      <div class="spec">${esc(g.spec)}</div>
+      <div class="badges">
+        <span class="badge ${g.payer === 'BPJS' ? 'b-warn' : 'b-padma'}">${g.payer === 'BPJS' ? 'Kamala — BPJS' : 'Padma — Non BPJS'}</span>
+        ${kanal ? `<span class="badge ${kanal === 'PADMA' ? 'b-ok' : 'b-jkn'}">${kanal === 'PADMA' ? 'Bisa Booking' : 'Mobile JKN'}</span>` : ''}
+      </div>
+      ${badge}
+    </div></div>
+    ${dayListHtml(g)}
+    <div class="doc-actions">
+      ${isJkn
+        ? `<button type="button" class="btn primary" data-jkn="1">Daftar via Mobile JKN</button>`
+        : `<button type="button" class="btn primary" data-book="${i}">Booking</button>`}
+      <button type="button" class="btn ghost" data-doc-open="${i}">Detail</button>
+      <button type="button" class="btn ghost" data-doc-share="${i}">Bagikan</button>
+    </div>
+  </div>`;
+}
+function renderDoctors() {
+  const list = filteredGroups();
+  $('doctorCount').textContent = list.length + ' dokter ditemukan';
+  $('docList').innerHTML = list.slice(0, S.docLimit).map(({ g, i }) => docCardHtml(g, i)).join('') ||
+    '<p class="hint">Tidak ada dokter yang cocok dengan filter. Coba kata kunci atau filter lain.</p>';
+  $('doctorMore').style.display = list.length > S.docLimit ? '' : 'none';
+  bindDocButtons($('docList'));
+  renderPopDocs();
+}
+function bindDocButtons(root) {
+  root.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => bookDoctor(+b.dataset.book)));
+  root.querySelectorAll('[data-jkn]').forEach(b => b.addEventListener('click', openJKN));
+  root.querySelectorAll('[data-doc-open]').forEach(b => b.addEventListener('click', () => openDoctor(+b.dataset.docOpen)));
+  root.querySelectorAll('[data-doc-share]').forEach(b => b.addEventListener('click', () => shareDoctor(+b.dataset.docShare)));
+}
+function renderPopDocs() {
+  const el = $('popDocs'); if (!el) return;
+  const today = DAYS[(new Date().getDay() + 6) % 7];
+  const pop = S.groups.map((g, i) => ({ g, i })).filter(({ g }) => g.days[today]).slice(0, 4);
+  el.innerHTML = pop.length ? pop.map(({ g, i }) => `
+    <div class="card"><div class="doc"><div class="avatar ${avClass(g.name)}">${esc(initials(g.name))}</div><div class="info">
+      <h3>${esc(g.name)}</h3><div class="spec">${esc(g.spec)}</div>
+      <div class="time">Hari ini · ${esc(g.days[today])} WITA</div>
+      <div class="badges"><span class="badge ${g.payer === 'BPJS' ? 'b-warn' : 'b-padma'}">${g.payer === 'BPJS' ? 'Kamala — BPJS' : 'Padma — Bisa Booking'}</span></div>
+    </div></div>
+    <div class="doc-actions">${g.payer === 'BPJS'
+      ? '<button type="button" class="btn primary" data-jkn="1">Mobile JKN</button>'
+      : `<button type="button" class="btn primary" data-book="${i}">Booking</button>`}
+      <button type="button" class="btn ghost" data-doc-open="${i}">Detail</button></div></div>`).join('')
+    : '<p class="hint">Tidak ada jadwal praktik hari ini.</p>';
+  bindDocButtons(el);
+}
+
+/* ---------- Detail dokter & bagikan (seperti live: #dr=) ---------- */
+const drKey = g => encodeURIComponent(g.name).replace(/'/g, '%27') + (g.payer === 'BPJS' ? '~bpjs' : '');
+function gi(key) {
+  try {
+    const bpjs = /~bpjs$/.test(key);
+    const name = decodeURIComponent(key.replace(/~bpjs$/, ''));
+    return S.groups.findIndex(g => g.name === name && (g.payer === 'BPJS') === bpjs);
+  } catch (e) { return -1; }
+}
+let DOC_OPEN = -1;
+function openDoctor(i) {
+  const g = S.groups[i]; if (!g) return;
+  DOC_OPEN = i;
+  $('docTitle').textContent = g.name;
+  $('docSub').textContent = g.spec + ' · ' + (g.payer === 'BPJS' ? 'Kamala (BPJS)' : 'Padma (Non BPJS)');
+  $('docBody').innerHTML = dayListHtml(g);
+  $('docBookBtn').textContent = g.payer === 'BPJS' ? 'Daftar via Mobile JKN' : 'Booking Dokter Ini';
+  openSheet('sheetDokter');
+  if (window.tampilkanStatusDokter) tampilkanStatusDokter(g.name);
+}
+function shareDoctor(i) {
+  const g = S.groups[i]; if (!g) return;
+  const url = location.origin + location.pathname + '#dr=' + drKey(g);
+  const text = 'Jadwal ' + g.name + ' (' + g.spec + ') — RS Hermina Balikpapan';
+  if (navigator.share) navigator.share({ title: 'Jadwal Dokter', text, url }).catch(() => {});
+  else if (navigator.clipboard) { navigator.clipboard.writeText(text + '\n' + url).then(() => toast('Tautan jadwal disalin.')); }
+  else toast(url, 5000);
+}
+function openFromHash() {
+  const m = /^#dr=(.+)$/.exec(location.hash);
+  if (!m || !S.groups.length) return;
+  const i = gi(m[1]);
+  if (i < 0) return;
+  history.replaceState(null, '', location.pathname + location.search + '#/jadwal');
+  go('jadwal'); openDoctor(i);
+}
+
+/* ---------- Mobile JKN (seperti live) ---------- */
+function openJKN() {
+  const ua = navigator.userAgent;
+  const pkg = (String(S.set.jkn_android).match(/id=([\w.]+)/) || [])[1] || 'app.bpjs.mobile';
+  if (/android/i.test(ua)) {
+    toast('Membuka aplikasi Mobile JKN...');
+    location.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=' + pkg +
+      ';S.browser_fallback_url=' + encodeURIComponent(S.set.jkn_android) + ';end';
+    return;
+  }
+  if (/iphone|ipad|ipod/i.test(ua)) {
+    toast('Membuka aplikasi Mobile JKN...');
+    location.href = S.set.jkn_ios;
+    return;
+  }
+  window.open(S.set.jkn_android, '_blank', 'noopener');
+}
+
+/* ---------- Booking dokter (format live + integrasi AFYA) ---------- */
+function bookDoctor(i) {
+  const g = S.groups[i]; if (!g) return;
+  if (g.payer === 'BPJS') { openJKN(); return; }
+  BOOK = g;
+  $('bkSpec').value = g.spec;
+  $('bkDoc').value = g.name;
+  $('bkDate').min = new Date().toISOString().slice(0, 10);
+  $('bkDays').textContent = 'Jadwal praktik: ' + (DAYS.filter(d => g.days[d]).map(d => d + ' ' + g.days[d]).join(', ') || '-');
+  staffRadios($('bookStaff'), 'booking', 'bstaff');
+  closeSheets(); openSheet('sheetBooking');
+  setTimeout(() => $('bkName').focus(), 350);
+}
+function sendBooking(ev) {
+  ev.preventDefault();
+  if (!BOOK) return;
+  const staff = pickedStaff('booking', 'bstaff');
+  const d = new Date($('bkDate').value + 'T00:00:00');
+  if (!BOOK.days[DAYS[(d.getDay() + 6) % 7]] && !confirm('Dokter tidak praktik pada hari tersebut. Tetap lanjutkan?')) return;
+  const tgl = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const msg = S.set.greeting_booking + ' ' + staff.label + ' saya mau Booking Dokter dengan Rincian Sebagai Berikut :\nNama Pasien : ' +
+    $('bkName').value.trim() + '\nAlamat : ' + $('bkAddr').value.trim() + '\nSpesialisasi : ' + $('bkSpec').value +
+    '\nNama Dokter : ' + $('bkDoc').value + '\nRencana Berobat : ' + tgl + '\nPenjaminan : ' + $('bkPay').value;
+  const waUrl = waLink(staff.number, msg);
+  logLead($('bkName').value, 'Booking dokter: ' + $('bkDoc').value, 'Rencana: ' + tgl + ' | Penjaminan: ' + $('bkPay').value + ' | Petugas: ' + staff.label);
+  const af = afyaDoctorFor(BOOK.name);
+  const payload = {
+    namaPasien: $('bkName').value.trim(), nik: $('bkNik').value.trim(), tglLahir: $('bkDob').value,
+    noHp: $('bkHp').value.trim(), alamat: $('bkAddr').value.trim(), dokter: $('bkDoc').value,
+    spesialisasi: $('bkSpec').value, clinic: af ? (af.clinic || '') : '', tanggalRencana: $('bkDate').value,
+    jamSlot: BOOK.days[DAYS[(d.getDay() + 6) % 7]] || '', penjaminan: $('bkPay').value,
+    petugasWa: staff.label, waUrl
+  };
+  closeSheets(); $('bookForm').reset();
+  if (window.kirimBookingAfya) {
+    kirimBookingAfya(payload); // mencatat ke antrean AFYA lalu membuka WhatsApp (di dalam modul)
+    toast('Booking dicatat & membuka WhatsApp petugas…');
+  } else {
+    window.open(waUrl, '_blank', 'noopener');
+  }
+}
+
+/* ---------- Konsultasi (daftar petugas, seperti live chatStaff) ---------- */
+function renderKonsul() {
+  const el = $('konsulList'); if (!el) return;
+  const msg = 'Halo RS Hermina Balikpapan, saya ingin menanyakan jadwal dokter.';
+  el.innerHTML = forPurpose('paket').map(c =>
+    `<a class="staff-opt" target="_blank" rel="noopener" href="${waLink(c.number, msg)}"><span class="av ${avClass(c.label)}">${esc(initials(c.label))}</span><span>${esc(c.label)}<small>Ketuk untuk chat WhatsApp</small></span></a>`).join('');
+}
+
+/* ---------- Telemedicine ---------- */
+const T = { lat: null, lon: null };
+function fillTele() {
+  staffRadios($('teleStaff'), 'telemedicine', 'tstaff');
+  const specs = [...new Set(S.groups.map(g => g.spec))];
+  const cur = $('tSpec').value;
+  $('tSpec').innerHTML = '<option value="">Pilih spesialisasi</option>' + specs.map(s => `<option>${esc(s)}</option>`).join('');
+  if (specs.includes(cur)) $('tSpec').value = cur;
+  fillTeleDoctors();
+}
+function fillTeleDoctors() {
+  const spec = $('tSpec').value;
+  const names = [...new Set(S.groups.filter(g => g.spec === spec).map(g => g.name))];
+  $('tDoc').innerHTML = spec
+    ? '<option value="">Pilih dokter</option><option>Dokter yang tersedia (sesuai jadwal)</option>' + names.map(n => `<option>${esc(n)}</option>`).join('')
+    : '<option value="">Pilih spesialisasi dulu</option>';
+}
+function teleSetPin(lat, lon) {
+  T.lat = lat; T.lon = lon;
+  const url = 'https://www.google.com/maps?q=' + lat.toFixed(6) + ',' + lon.toFixed(6);
+  $('tLink').value = url;
+  $('mapBox').hidden = false;
+  $('mapFrame').src = 'https://www.google.com/maps?q=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '&z=16&output=embed';
+  $('coordText').textContent = lat.toFixed(6) + ', ' + lon.toFixed(6);
+  $('mapOpen').href = url;
+}
+function sendTele(ev) {
+  ev.preventDefault();
+  const staff = pickedStaff('telemedicine', 'tstaff');
+  const link = $('tLink').value.trim();
+  const coord = T.lat != null ? T.lat.toFixed(6) + ', ' + T.lon.toFixed(6) : '';
+  const msg = S.set.greeting_tele + ' ' + staff.label + ' saya mau Telemedicine dengan Rincian Sebagai Berikut :\nNama Pasien : ' +
+    $('tName').value.trim() + '\nAlamat : ' + $('tAddr').value.trim() + '\nSpesialisasi : ' + $('tSpec').value +
+    '\nNama Dokter : ' + $('tDoc').value + '\nTitik Koordinat : ' + ([coord, link].filter(Boolean).join(' ') || '-');
+  window.open(waLink(staff.number, msg), '_blank', 'noopener');
+  logLead($('tName').value, 'Telemedicine: ' + $('tSpec').value + ' - ' + $('tDoc').value,
+    'Alamat: ' + $('tAddr').value + ' | Peta: ' + link + ' | Petugas: ' + staff.label);
+  toast('Membuka WhatsApp petugas telemedicine…');
+}
+
+/* ---------- Ambulans (Leaflet + GPS, seperti live) ---------- */
+const AM = { map: null, pin: null, circ: null, lat: null, lon: null, acc: null, watch: null };
+const LF = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+function fillAmb() { staffRadios($('ambStaff'), 'igd', 'astaff'); }
+function leaf() {
+  if (window.L) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = LF + 'leaflet.min.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = LF + 'leaflet.min.js'; js.onload = res; js.onerror = rej; document.head.appendChild(js);
+  });
+}
+async function initMap() {
+  await leaf();
+  if (AM.map) return;
+  const start = [AM.lat != null ? AM.lat : -1.2764, AM.lon != null ? AM.lon : 116.8296];
+  AM.map = L.map('a-map').setView(start, 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(AM.map);
+  AM.map.on('click', e => { setAmb(e.latlng.lat, e.latlng.lng, null, false); revGeo(); });
+  if (AM.lat != null) setAmb(AM.lat, AM.lon, AM.acc, false);
+  setTimeout(() => AM.map && AM.map.invalidateSize(), 350);
+}
+function setAmb(lat, lon, acc, pan) {
+  AM.lat = lat; AM.lon = lon; AM.acc = acc;
+  $('aCoord').textContent = 'Titik jemput: ' + lat.toFixed(6) + ', ' + lon.toFixed(6) + (acc ? ' (akurasi ±' + Math.round(acc) + ' m)' : '');
+  if (!AM.map) return;
+  if (!AM.pin) { AM.pin = L.marker([lat, lon]).addTo(AM.map); } else AM.pin.setLatLng([lat, lon]);
+  if (acc) {
+    if (!AM.circ) { AM.circ = L.circle([lat, lon], { radius: acc }).addTo(AM.map); }
+    else { AM.circ.setLatLng([lat, lon]); AM.circ.setRadius(acc); }
+  }
+  if (pan !== false) AM.map.setView([lat, lon], Math.max(AM.map.getZoom(), 16));
+}
+function stopGps() { if (AM.watch != null) { navigator.geolocation.clearWatch(AM.watch); AM.watch = null; } }
+async function gpsAmb() {
+  if (!navigator.geolocation) return toast('Peramban tidak mendukung lokasi. Tandai lokasi di peta secara manual.', 4000);
+  initMap(); stopGps();
+  let best = 1e9; const t0 = Date.now();
+  $('gpsBtn').textContent = 'Mencari sinyal GPS...';
+  AM.watch = navigator.geolocation.watchPosition(pos => {
+    const a = pos.coords.accuracy;
+    if (a <= best) { best = a; setAmb(pos.coords.latitude, pos.coords.longitude, a, true); }
+    if (a <= 15 || Date.now() - t0 > 20000) { stopGps(); revGeo(); $('gpsBtn').textContent = 'Ambil Titik GPS Saya'; }
+  }, () => { stopGps(); $('gpsBtn').textContent = 'Ambil Titik GPS Saya'; toast('Lokasi tidak bisa diakses. Izinkan akses lokasi di peramban/pengaturan HP, atau tandai di peta.', 4000); },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
+  setTimeout(() => { if (AM.watch != null) { stopGps(); revGeo(); $('gpsBtn').textContent = 'Ambil Titik GPS Saya'; } }, 21000);
+}
+async function revGeo() {
+  if (AM.lat == null) return;
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + AM.lat + '&lon=' + AM.lon, { headers: { 'Accept-Language': 'id' } });
+    const j = await r.json();
+    if (j && j.display_name && !$('aAddr').value) $('aAddr').value = j.display_name;
+  } catch (e) {}
+}
+function sendAmb(ev) {
+  ev.preventDefault();
+  const staff = pickedStaff('igd', 'astaff');
+  const v = id => $(id).value.trim();
+  const lat = AM.lat, lon = AM.lon;
+  const titik = lat == null ? '-' :
+    'https://www.google.com/maps?q=' + lat.toFixed(6) + ',' + lon.toFixed(6) + (AM.acc ? ' (akurasi ±' + Math.round(AM.acc) + ' m)' : '') +
+    '\nPeta OSM : https://www.openstreetmap.org/?mlat=' + lat.toFixed(6) + '&mlon=' + lon.toFixed(6) + '#map=18/' + lat.toFixed(6) + '/' + lon.toFixed(6);
+  const msg = 'Halo Bapak/ Ibu ' + staff.label + ', saya mau memesan AMBULANS dengan rincian :\nNama Pemesan : ' + v('aName') +
+    '\nNama Pasien : ' + v('aPat') + '\nNo. HP : ' + v('aTel') + '\nKeperluan : ' + $('aNeed').value +
+    '\nAlamat Jemput : ' + v('aAddr') + '\nTujuan : ' + (v('aDest') || 'RS Hermina Balikpapan') + '\nTitik Lokasi (tap untuk navigasi) : ' + titik;
+  window.open(waLink(staff.number, msg), '_blank', 'noopener');
+  if (lat == null) toast('Terkirim tanpa titik peta. Kirim juga lokasi langsung lewat WhatsApp bila bisa.', 4000);
+  logLead(v('aName'), 'Ambulans: ' + $('aNeed').value, 'Pasien: ' + v('aPat') + ' | HP: ' + v('aTel') + ' | Alamat: ' + v('aAddr') +
+    ' | Peta: ' + (lat == null ? '-' : lat.toFixed(6) + ',' + lon.toFixed(6)) + ' | Petugas: ' + staff.label);
+}
+
+/* ---------- Tanya tarif & layanan ---------- */
+function localAsk(q) {
+  const stop = /^(berapa|harga|harganya|tarif|biaya|paket|apa|yang|untuk|dan|saya|mau)$/;
+  const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !stop.test(w));
+  if (!words.length) return [];
+  const need = Math.max(1, Math.ceil(words.length / 2));
+  const all = [
+    ...S.mcu.map(m => ({ type: 'MCU', name: m.name, price: Number(m.total) || 0, note: '' })),
+    ...S.packages.map(p => ({ type: 'Paket', name: p.name, price: pkgPrice(p), note: '' }))
+  ];
+  return all.filter(x => words.filter(w => x.name.toLowerCase().includes(w)).length >= need).slice(0, 4);
+}
+async function askQ(ev) {
+  ev.preventDefault();
+  const q = $('qIn').value.trim();
+  if (q.length < 3) return;
+  const btn = $('qaForm').querySelector('button[type=submit]');
+  btn.disabled = true;
+  $('qaOut').innerHTML = '<p class="hint">Mencari...</p>';
+  let res = null;
+  try { res = await apiPost({ action: 'ask', q }); } catch (e) {}
+  const data = res && res.success ? (res.data || []) : localAsk(q);
+  $('qaOut').innerHTML = (data.length
+    ? data.map(x => `<div class="qa-item"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(x.name)}</b><span class="tag">${esc(x.type || '')}</span></div>
+        ${x.price ? `<p style="margin:4px 0 0">Harga: <b>${rp(x.price)}</b></p>` : '<p class="hint" style="margin:4px 0 0">Harga: konfirmasi ke petugas</p>'}
+        ${x.note ? `<p class="hint" style="margin:4px 0 0">${esc(x.note)}</p>` : ''}</div>`).join('') +
+      '<p class="hint" style="margin-top:8px">Tarif dapat berubah sewaktu-waktu. Untuk kepastian, konfirmasi ke petugas:</p>'
+    : '<div class="qa-item"><b>Pertanyaan Anda belum ada di katalog/database kami.</b><br>Silakan hubungi petugas kami langsung lewat WhatsApp:</div>') +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' + staffBtns('saya ingin bertanya: ' + q) + '</div>';
+  btn.disabled = false;
+}
+
+/* ---------- Rekomendasi AI (aksi recommend + cadangan lokal, seperti live) ---------- */
+const RECO_KW = {
+  'mcu-rutin': ['mcu simple', 'mcu silver', 'paket umum', 'medical check'],
+  'jantung': ['cardio', 'jantung', 'treadmill', 'echocardiography', 'ekg'],
+  'wanita': ['wanita', 'femina', 'pap smear', 'mammae', 'mammography', 'hpv', 'gardasil'],
+  'pranikah': ['premarital', 'pra-nikah', 'pranikah'],
+  'kerja': ['pre employment', 'field worker', 'kerja', 'karyawan', 'occupational'],
+  'hamil': ['persalinan', 'partus', 'sc eracs', 'kehamilan'],
+  'vaksin': ['vaksin', 'influenza', 'pneumonia', 'hpv', 'gardasil', 'meningitis', 'umroh', 'haji'],
+  'anak': ['anak', 'influenza anak', 'pneumonia anak'],
+  'lansia': ['lansia', 'femina', 'diamond', 'platinum'],
+  'homecare': ['home care', 'homecare', 'perawat'],
+  'lainnya': []
+};
+function recoCatalog() {
+  const today = new Date().toISOString().slice(0, 10);
+  return [
+    ...S.mcu.map(m => ({ type: 'MCU', name: m.name, category: m.category || '', price: Number(m.total) || 0, desc: lines(m.items).slice(0, 8).join(', '), kind: 'mcu', idx: S.mcu.indexOf(m) })),
+    ...S.packages.map(p => ({ type: 'Paket', name: p.name, category: p.category || '', price: pkgPrice(p), desc: ((p.description || '') + ' ' + lines(p.details).join(', ')), kind: 'pkg', idx: S.packages.indexOf(p) })),
+    ...activePromos().map(p => ({ type: 'Promo', name: p.title, category: 'Promo', price: Number(p.price) || 0, desc: ((p.description || '') + ' ' + lines(p.details).join(', ')), kind: 'promo', idx: S.promos.indexOf(p) }))
+  ];
+}
+function recoLocal(prof) {
+  const ranked = recoCatalog().map(it => {
+    const hay = (it.name + ' ' + it.category + ' ' + it.desc).toLowerCase();
+    let s = 0;
+    (RECO_KW[prof.goal] || []).forEach(k => { if (hay.includes(k)) s += 30; });
+    String(prof.concern || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4).forEach(w => { if (hay.includes(w)) s += 6; });
+    if (prof.gender === 'Wanita' && /wanita|femina/.test(hay)) s += 18;
+    if (prof.gender === 'Pria' && /\bpria\b/.test(hay)) s += 18;
+    if (prof.gender === 'Wanita' && /\bpria\b/.test(hay) && !/wanita/.test(hay)) s -= 25;
+    if (prof.gender === 'Pria' && /wanita/.test(hay) && !/\bpria\b/.test(hay)) s -= 25;
+    if (prof.age.indexOf('Lansia') === 0 && /lansia|diamond|platinum|cardio/.test(hay)) s += 10;
+    if (prof.age.indexOf('Anak') === 0 && /anak/.test(hay)) s += 15;
+    if (prof.budget > 0 && it.price > 0) { if (it.price <= prof.budget) s += 12; else s -= Math.min(20, Math.round((it.price - prof.budget) / 1000000)); }
+    return { it, s };
+  }).sort((a, b) => b.s - a.s || (a.it.price || 999999999) - (b.it.price || 999999999));
+  const picked = [], seenCat = {};
+  ranked.forEach(r => { if (picked.length >= 3) return; if (picked.length >= 2 && seenCat[r.it.category]) return; seenCat[r.it.category] = 1; picked.push(r.it); });
+  ranked.forEach(r => { if (picked.length < 3 && !picked.includes(r.it)) picked.push(r.it); });
+  return {
+    intro: 'Berdasarkan kebutuhan yang Anda pilih, berikut layanan RS Hermina Balikpapan yang paling sesuai untuk dipertimbangkan:',
+    recommendations: picked.slice(0, 3).map(it => ({
+      name: it.name, type: it.type, kind: it.kind, idx: it.idx,
+      reason: 'Sesuai dengan tujuan "' + prof.goalLabel + '"' + (it.category ? ' pada kategori ' + it.category : '') +
+        (it.price ? ', dengan tarif ' + rp(it.price) : '') + '. Silakan buka detailnya untuk melihat rincian isi paket sebelum memutuskan.'
+    })),
+    closing: 'Rekomendasi ini bersifat informasi umum, bukan diagnosis. Untuk keluhan atau kondisi khusus, konsultasikan dulu dengan dokter kami agar pilihan layanannya tepat.'
+  };
+}
+function renderReco(data, note) {
+  const box = $('rekHasil');
+  const findItem = r => {
+    if (r.kind) return r;
+    const c = recoCatalog().find(x => x.name === r.name);
+    return c || r;
+  };
+  box.innerHTML = (note ? `<p class="hint">${esc(note)}</p>` : '') +
+    (data.intro ? `<p style="font-size:14px;font-weight:700;color:var(--green-deep)">${esc(data.intro)}</p>` : '') +
+    (data.recommendations || []).map((r, i) => { const it = findItem(r); return `
+      <div class="card" style="margin-bottom:10px;${i === 0 ? 'background:linear-gradient(160deg,#f4fbf7,#eef6ff)' : ''}">
+        <div class="paket-head"><h3>${esc(r.name)}</h3><span class="tag">${i === 0 ? 'Paling sesuai' : esc(r.type || 'Saran')}</span></div>
+        <p class="paket-desc">${esc(r.reason || '')}</p>
+        ${it.kind ? `<div class="paket-btns"><button type="button" class="btn ghost" data-reco-detail="${it.kind}:${it.idx}">Detail</button><button type="button" class="btn primary" data-reco-order="${it.kind}:${it.idx}">Pesan</button></div>` : ''}
+      </div>`; }).join('') +
+    (data.closing ? `<p class="hint">${esc(data.closing)}</p>` : '');
+  box.querySelectorAll('[data-reco-detail]').forEach(b => b.addEventListener('click', () => { const [k, i] = b.dataset.recoDetail.split(':'); showItem(k, +i); }));
+  box.querySelectorAll('[data-reco-order]').forEach(b => b.addEventListener('click', () => { const [k, i] = b.dataset.recoOrder.split(':'); openOrder(k, +i); }));
+}
+async function mintaRekomendasi(ev) {
+  ev.preventDefault();
+  const goalEl = $('r-goal');
+  const prof = {
+    gender: $('r-gender').value, age: $('r-age').value, goal: goalEl.value,
+    goalLabel: goalEl.options[goalEl.selectedIndex].text, budget: Number($('r-budget').value) || 0,
+    payer: $('r-payer').value, concern: $('r-concern').value.trim()
+  };
+  const btn = $('rBtn');
+  btn.disabled = true; btn.textContent = 'Mencarikan rekomendasi...';
+  $('rekHasil').innerHTML = '<p class="hint">Sebentar, asisten kami sedang mencocokkan kebutuhan Anda dengan katalog RS Hermina Balikpapan...</p>';
+  try {
+    const r = await apiPost({ action: 'recommend', profile: prof });
+    if (!r.success || !r.data) throw new Error(r.error || 'Gagal');
+    renderReco(r.data, r.source === 'fallback' ? (r.note || 'AI sedang mencapai limit, rekomendasi cadangan dari katalog ditampilkan.') : null);
+    logLead('Pengunjung Website', 'Rekomendasi: ' + prof.goalLabel, 'Tujuan: ' + prof.goalLabel + '; Budget: ' + (prof.budget || 'Fleksibel') + '; Penjamin: ' + prof.payer);
+  } catch (e) {
+    renderReco(recoLocal(prof), 'Rekomendasi dihitung langsung dari katalog di halaman ini.');
+  }
+  btn.disabled = false; btn.textContent = 'Carikan Rekomendasi Untuk Saya';
+}
+
+/* ---------- Rating ---------- */
+function setStar(n) {
+  RS = n;
+  $('stars').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.star <= n));
+}
+async function sendRating(ev) {
+  ev.preventDefault();
+  if (!RS) return toast('Pilih bintang 1–5 dulu.');
+  const r = await apiPost({
+    action: 'submitRating', stars: RS, name: $('rName').value, kritik: $('rKritik').value,
+    kesan: $('ratingText').value, pesan: $('rPesan').value, website: $('rWeb').value
+  }).catch(() => ({}));
+  toast(r.success ? 'Terima kasih atas penilaian Anda!' : (r.error || 'Gagal mengirim.'));
+  if (r.success) { $('ratingForm').reset(); setStar(0); $('ratingDone').classList.add('show'); }
+}
+
+/* ---------- Sheets & navigasi sub-halaman ---------- */
+const PAGES = ['beranda', 'jadwal', 'paket', 'cek-data', 'bantuan', 'admin'];
+function openSheet(id) {
+  closeSheets(true);
+  $(id).classList.add('show');
+  $('scrim').classList.add('show');
+}
+function closeSheets(keepScrim) {
+  document.querySelectorAll('.sheet.show').forEach(s => s.classList.remove('show'));
+  if (!keepScrim) $('scrim').classList.remove('show');
+}
+function go(page, anchor) {
+  if (!PAGES.includes(page)) page = 'beranda';
+  if (page === 'admin' && !S.token) { openLogin(); return; }
+  const target = '#/' + page;
+  if (location.hash !== target) { history.pushState(null, '', target); }
+  showPage(page, anchor);
+}
+function showPage(page, anchor) {
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+  document.querySelectorAll('[data-go]').forEach(b => {
+    if (b.closest('.desk-nav') || b.closest('.tabbar')) b.classList.toggle('on', b.dataset.go === page && !b.dataset.anchor);
+  });
+  closeSheets();
+  $('notifPanel').classList.remove('show');
+  if (page === 'admin' && S.token) showAdmin();
+  if (page === 'jadwal') setTimeout(() => { const m = $('a-map'); }, 0);
+  if (anchor) {
+    setTimeout(() => { const el = $(anchor); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+  } else window.scrollTo({ top: 0 });
+  if (window.trackEvent) trackEvent('page_view', page, {});
+}
+function routeFromHash() {
+  if (/^#dr=/.test(location.hash)) { openFromHash(); return; }
+  const m = /^#\/([\w-]+)/.exec(location.hash);
+  const page = m && PAGES.includes(m[1]) ? m[1] : 'beranda';
+  if (page === 'admin' && !S.token) { showPage('beranda'); return; }
+  showPage(page);
+}
+
+/* ---------- Tema (seperti live: hm_theme) ---------- */
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  try { localStorage.setItem('hm_theme', dark ? 'dark' : 'light'); } catch (e) {}
+  const mt = document.querySelector('meta[name=theme-color]');
+  if (mt) mt.content = dark ? '#0b1511' : '#f4f9f6';
+}
+function toggleTheme() {
+  setTheme(!document.documentElement.classList.contains('dark'));
+}
+
+/* ---------- Notifikasi (getNotifs + izin browser, seperti live) ---------- */
+function nRender() {
+  const box = $('notifList'); if (!box) return;
+  const seen = localStorage.getItem(NK) || '';
+  const unread = NT.filter(n => String(n.id) > seen).length;
+  const bell = $('bellN');
+  bell.textContent = unread; bell.classList.toggle('hidden', !unread);
+  box.innerHTML = NT.length ? NT.slice(0, 20).map(n =>
+    `<div class="notif-item"><span class="dot"></span><span><b>${esc(n.title || '')}</b>${n.body ? ' — ' + esc(n.body) : ''}<br><small style="color:var(--ink-3)">${esc(n.date || '')}</small></span></div>`).join('')
+    : '<p class="hint" style="margin-top:10px">Belum ada pemberitahuan.</p>';
+}
+function showN(n) {
+  try { new Notification(n.title || 'RS Hermina Balikpapan', { body: n.body || '', icon: 'icon-192.png' }); } catch (e) {}
+}
+async function pollNotif() {
+  try { NT = await apiGet('getNotifs') || []; } catch (e) { return; }
+  if (NT.length && !localStorage.getItem(NK) && !localStorage.getItem(NF)) {
+    localStorage.setItem(NK, NT[0].id); localStorage.setItem(NF, NT[0].id);
+  }
+  const first = localStorage.getItem(NF) || '';
+  const fresh = NT.filter(n => String(n.id) > first).reverse().slice(-3);
+  if (fresh.length) {
+    localStorage.setItem(NF, NT[0].id);
+    if ('Notification' in window && Notification.permission === 'granted') fresh.forEach(showN);
+  }
+  if (NT[0] && navigator.serviceWorker && navigator.serviceWorker.controller)
+    navigator.serviceWorker.controller.postMessage({ t: 'seen', id: NT[0].id });
+  nRender();
+}
+async function askNotif() {
+  if (!('Notification' in window)) return toast('Peramban ini belum mendukung notifikasi.');
+  const p = await Notification.requestPermission();
+  toast(p === 'granted' ? 'Notifikasi diaktifkan.' : 'Notifikasi tidak diizinkan.');
+  if (p === 'granted') {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg.periodicSync) await reg.periodicSync.register('hm-notif', { minInterval: 6 * 3600 * 1000 });
+    } catch (e) {}
+  }
+  nRender();
+}
+function toggleNotif() {
+  const panel = $('notifPanel');
+  const opening = !panel.classList.contains('show');
+  panel.classList.toggle('show', opening);
+  if (opening) {
+    nRender();
+    if (NT[0]) { localStorage.setItem(NK, NT[0].id); $('bellN').classList.add('hidden'); }
+  }
+}
+
+/* ---------- Pasang aplikasi (PWA) ---------- */
+let DEF = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function instShow() {
+  const hide = standalone() || !DEF;
+  $('btnInstall').style.display = hide ? 'none' : '';
+}
+async function installApp() {
+  if (DEF) { DEF.prompt(); const c = await DEF.userChoice; if (c.outcome === 'accepted') DEF = null; instShow(); }
+  else toast('Gunakan menu peramban → "Tambahkan ke Layar Utama" untuk memasang aplikasi.', 4000);
+}
+
+/* ---------- Admin (alur live: login, adminList, adminSave, adminDelete, adminColumn, adminUpload, adminSyncDoctors, adminStats) ---------- */
+const ADM = {
+  'Promos': { t: 'Promo', help: 'Highlight karusel di halaman depan. Gambar rasio 4:5. Rincian: satu poin per baris.', cols: ['title', 'category', 'discountDetails', 'isActive'], f: [['title', 'Judul highlight', 'text'], ['category', 'Kategori', 'sel:Promo,Layanan Kamar,Program Unggulan,Fasilitas,Info'], ['description', 'Deskripsi singkat', 'area'], ['details', 'Rincian (satu poin per baris)', 'area6'], ['discountDetails', 'Keterangan singkat', 'text'], ['price', 'Harga (Rp, opsional)', 'num'], ['bannerUrl', 'Gambar highlight (URL atau unggah)', 'img'], ['startDate', 'Mulai (kosong = selalu tampil)', 'date'], ['endDate', 'Berakhir', 'date'], ['isActive', 'Tampilkan di website', 'bool']] },
+  'MCU': { t: 'Paket MCU', help: 'Rincian pemeriksaan: satu per baris.', cols: ['name', 'category', 'total', 'isActive'], f: [['name', 'Nama paket', 'text'], ['category', 'Kategori', 'text'], ['items', 'Rincian pemeriksaan (satu per baris)', 'area10'], ['total', 'Total (Rp)', 'num'], ['isActive', 'Tampilkan di website', 'bool']] },
+  'Packages': { t: 'Paket Layanan', help: 'Baris rincian yang berakhiran titik dua (:) tampil sebagai sub-judul. Pilihan harga: NAMA|HARGA, satu per baris.', cols: ['name', 'category', 'isActive'], f: [['name', 'Nama paket', 'text'], ['category', 'Kategori', 'text'], ['description', 'Deskripsi singkat', 'area'], ['details', 'Rincian (satu poin per baris)', 'area10'], ['options', 'Pilihan & harga (NAMA|HARGA per baris)', 'area6'], ['terms', 'Syarat dan ketentuan (per baris)', 'area6'], ['note', 'Catatan', 'text'], ['isActive', 'Tampilkan di website', 'bool']] },
+  'Doctors': { t: 'Jadwal Dokter', help: 'Diisi otomatis dari website Hermina (tiap jam, atau tombol Sinkronkan). Ubahan manual akan tertimpa kecuali Pengaturan doctor_sync diisi off.', cols: ['name', 'specialization', 'day', 'schedule', 'payer'], f: [['name', 'Nama dokter', 'text'], ['specialization', 'Spesialisasi', 'text'], ['day', 'Hari', 'sel:' + DAYS.join(',')], ['schedule', 'Jam praktik (mis. 09.00-12.00)', 'text'], ['payer', 'Poliklinik', 'sel:Non BPJS,BPJS'], ['photoUrl', 'URL foto (opsional)', 'url']] },
+  'Contacts': { t: 'Kontak WhatsApp', help: 'Petugas yang dihubungi pasien. Pilih keperluannya. Maksimal 10 kontak, minimal 1 aktif.', cols: ['label', 'number', 'purposes', 'isActive'], f: [['label', 'Nama petugas', 'text'], ['number', 'Nomor WhatsApp (08... atau 62...)', 'text'], ['purposes', 'Untuk keperluan', 'multi'], ['isActive', 'Aktif', 'bool']] },
+  'Tarif': { t: 'Tarif Harga', help: 'Database harga untuk pertanyaan pasien (harga angka saja). Hanya yang Aktif yang dijawab ke pasien.', cols: ['name', 'category', 'price', 'isActive'], f: [['name', 'Nama layanan/tindakan', 'text'], ['category', 'Kategori', 'text'], ['price', 'Harga (Rp)', 'num'], ['note', 'Catatan (syarat, keterangan)', 'area'], ['isActive', 'Aktif (boleh dijawab)', 'bool']] },
+  'Notifs': { t: 'Notifikasi', help: 'Pemberitahuan di lonceng website. Terisi otomatis saat promo/paket/tarif diubah; tambah manual untuk fitur baru.', cols: ['title', 'body', 'date', 'isActive'], f: [['title', 'Judul', 'text'], ['body', 'Isi singkat', 'area'], ['isActive', 'Tampilkan', 'bool']] },
+  'Settings': { t: 'Teks & Pengaturan', help: 'Sapaan WhatsApp, catatan jadwal, link Instagram, link Mobile JKN, dan teks lain di website.', cols: ['key', 'value'], f: [['key', 'Kunci', 'key'], ['value', 'Isi', 'area']], nokey: true },
+  'Statistik': { t: 'Statistik', stats: true }
+};
+const A = { sheet: 'Promos', rows: [], edit: null, extra: [] };
+const KEYF = sheet => sheet === 'Settings' ? 'key' : 'id';
+const PURPOSES = ['paket', 'booking', 'telemedicine', 'igd'];
+
+function openLogin() {
+  if (S.token) { go('admin'); showAdmin(); return; }
+  $('loginErr').style.display = 'none';
+  openSheet('sheetLogin');
+}
+async function doLogin(ev) {
+  ev.preventDefault();
+  const btn = $('loginBtn'), err = $('loginErr');
+  btn.disabled = true; btn.textContent = 'Memeriksa...'; err.style.display = 'none';
+  try {
+    const r = await apiPost({ action: 'login', username: $('loginUser').value, password: $('loginPass').value });
+    if (!r.success) throw new Error(r.error);
+    S.token = r.token; S.admin = r.admin;
+    sessionStorage.setItem('hm_token', r.token);
+    sessionStorage.setItem('hm_admin', JSON.stringify(r.admin));
+    $('loginPass').value = '';
+    closeSheets(); go('admin'); showAdmin();
+  } catch (e) {
+    err.textContent = e.message; err.style.display = 'block';
+  }
+  btn.disabled = false; btn.textContent = 'Masuk';
+}
+async function showAdmin() {
+  $('adminName').textContent = S.admin ? '· ' + (S.admin.name || '') : '';
+  renderTabs();
+  await loadAdmin();
+}
+function renderTabs() {
+  $('adminTabs').innerHTML = Object.keys(ADM).map(k =>
+    `<button type="button" class="chip ${A.sheet === k ? 'on' : ''}" data-atab="${k}">${ADM[k].t}</button>`).join('');
+  $('adminTabs').querySelectorAll('[data-atab]').forEach(b => b.addEventListener('click', () => { A.sheet = b.dataset.atab; renderTabs(); loadAdmin(); }));
+}
+async function loadAdmin() {
+  const cfg = ADM[A.sheet];
+  $('adminHelp').textContent = cfg.help || '';
+  $('colTools').innerHTML = ['Promos', 'MCU', 'Packages', 'Contacts'].includes(A.sheet)
+    ? '<button type="button" id="colAdd">+ Tambah kolom</button><button type="button" id="colDel">− Hapus kolom</button>' : '';
+  const ca = $('colAdd'), cd = $('colDel');
+  if (ca) ca.addEventListener('click', () => colOp('add'));
+  if (cd) cd.addEventListener('click', () => colOp('delete'));
+  $('adminSync').style.display = A.sheet === 'Doctors' ? '' : 'none';
+  $('adminAdd').style.display = cfg.stats ? 'none' : '';
+  if (cfg.stats) { $('adminTableWrap').style.display = 'none'; $('statsBox').style.display = ''; loadStats(); return; }
+  $('adminTableWrap').style.display = ''; $('statsBox').style.display = 'none';
+  $('adminBody').innerHTML = '<tr><td class="hint" style="padding:14px">Memuat...</td></tr>';
+  try {
+    const r = await apiPost({ action: 'adminList', token: S.token, sheet: A.sheet });
+    if (!r.success) { if (/sesi/i.test(r.error || '')) forceLogout(); throw new Error(r.error); }
+    A.extra = r.extra || [];
+    let rows = r.data || [];
+    if (A.sheet === 'Settings') {
+      const byKey = {}; rows.forEach(x => byKey[x.key] = x);
+      rows = Object.keys(DEFAULT_SET).map(k => byKey[k] || { key: k, value: DEFAULT_SET[k], _def: true })
+        .concat(rows.filter(x => !(x.key in DEFAULT_SET)));
+    }
+    A.rows = rows; renderAdmin();
+  } catch (e) {
+    $('adminBody').innerHTML = '<tr><td style="padding:14px;color:#C42B1C">' + esc(e.message) + '</td></tr>';
+  }
+}
+function cellVal(row, col) {
+  const v = row[col];
+  if (col === 'isActive') {
+    const on = v === true || String(v).toLowerCase() === 'true' || v === 1;
+    return `<button type="button" class="chip ${on ? 'on' : ''}" data-toggle-active>${on ? 'Aktif' : 'Nonaktif'}</button>`;
+  }
+  if (col === 'price' || col === 'total') return v ? rp(v) : '';
+  return esc(String(v == null ? '' : v).slice(0, 60));
+}
+function renderAdmin() {
+  const cfg = ADM[A.sheet];
+  const q = ($('adminSearch').value || '').toLowerCase();
+  const cols = cfg.cols.concat(A.extra || []);
+  $('adminHead').innerHTML = cols.map(c => `<th>${esc(c)}</th>`).join('') + '<th>Aksi</th>';
+  const rows = A.rows.map((r, i) => ({ r, i })).filter(({ r }) => !q || JSON.stringify(r).toLowerCase().includes(q));
+  $('adminBody').innerHTML = rows.map(({ r, i }) =>
+    `<tr>${cols.map(c => `<td data-col="${esc(c)}" data-row="${i}">${cellVal(r, c)}</td>`).join('')}<td><span class="acts"><button type="button" data-edit-row="${i}">Ubah</button></span></td></tr>`).join('') ||
+    '<tr><td class="hint" style="padding:14px">Tidak ada data.</td></tr>';
+  $('adminBody').querySelectorAll('[data-edit-row]').forEach(b => b.addEventListener('click', () => openEdit(A.rows[+b.dataset.editRow])));
+  $('adminBody').querySelectorAll('[data-toggle-active]').forEach(b => b.addEventListener('click', ev => {
+    const td = ev.target.closest('td'); toggleActive(A.rows[+td.dataset.row]);
+  }));
+}
+async function toggleActive(row) {
+  const key = KEYF(A.sheet);
+  const cur = row.isActive === true || String(row.isActive).toLowerCase() === 'true';
+  const out = { [key]: row[key], isActive: !cur };
+  const r = await apiPost({ action: 'adminSave', token: S.token, sheet: A.sheet, row: out }).catch(() => ({}));
+  if (r.success) { toast('Tersimpan.'); afterChange(); } else toast('Gagal: ' + (r.error || 'tidak diketahui'), 3500);
+}
+function fieldHtml(f, val) {
+  const [name, label, type] = f;
+  const id = 'f-' + name;
+  if (type === 'bool') return `<label class="edit-check"><input type="checkbox" id="${id}" ${val === true || String(val).toLowerCase() === 'true' ? 'checked' : ''}> ${esc(label)}</label>`;
+  if (type === 'multi') {
+    const set = String(val || '').split(',').map(x => x.trim());
+    return `<div class="field"><span class="fld-label">${esc(label)}</span>${PURPOSES.map(p =>
+      `<label class="edit-check"><input type="checkbox" name="f-purposes" value="${p}" ${set.includes(p) ? 'checked' : ''}> ${p}</label>`).join('')}</div>`;
+  }
+  if (type && type.startsWith('sel:')) {
+    const os = type.slice(4).split(',');
+    return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}">${os.map(o => `<option ${String(val) === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+  }
+  if (type === 'area' || type === 'area6' || type === 'area10')
+    return `<div class="field"><label for="${id}">${esc(label)}</label><textarea id="${id}" rows="${type === 'area10' ? 10 : type === 'area6' ? 6 : 3}">${esc(val == null ? '' : val)}</textarea></div>`;
+  if (type === 'img')
+    return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" type="text" value="${esc(val == null ? '' : val)}" placeholder="URL gambar"><input type="file" id="${id}-file" accept="image/jpeg" style="margin-top:6px"><p class="hint">Unggah JPEG (maks 700 KB) atau tempel URL.</p></div>`;
+  if (type === 'key')
+    return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" type="text" value="${esc(val == null ? '' : val)}" ${A.edit ? 'readonly' : ''}></div>`;
+  return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" type="${type === 'num' ? 'number' : type === 'date' ? 'date' : 'text'}" value="${esc(val == null ? '' : val)}"></div>`;
+}
+function openEdit(row) {
+  A.edit = row || null;
+  const cfg = ADM[A.sheet];
+  $('editTitle').textContent = (row ? 'Ubah ' : 'Tambah ') + cfg.t;
+  const fields = cfg.f.concat((A.extra || []).map(x => [x, x, 'text']));
+  $('editBody').innerHTML = fields.map(f => fieldHtml(f, row ? row[f[0]] : '')).join('');
+  $('editDel').style.display = row ? '' : 'none';
+  cfg.f.forEach(f => {
+    if (f[2] === 'img') {
+      const file = $('f-' + f[0] + '-file');
+      if (file) file.addEventListener('change', () => pickImg(f[0], file));
+    }
+  });
+  openSheet('sheetEdit');
+}
+async function pickImg(field, input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (file.size > 700000) return toast('Gambar terlalu besar (maks 700 KB).', 3500);
+  const b64 = await new Promise(res => {
+    const rd = new FileReader();
+    rd.onload = () => res(String(rd.result).split(',')[1]);
+    rd.readAsDataURL(file);
+  });
+  toast('Mengunggah gambar...');
+  const r = await apiPost({ action: 'adminUpload', token: S.token, image: b64 }).catch(() => ({}));
+  if (r.success && r.url) { $('f-' + field).value = r.url; toast('Gambar terunggah.'); }
+  else toast('Gagal mengunggah: ' + (r.error || 'tidak diketahui'), 3500);
+}
+async function saveEdit(ev) {
+  ev.preventDefault();
+  const cfg = ADM[A.sheet];
+  const row = {};
+  if (A.edit) row[KEYF(A.sheet)] = A.edit[KEYF(A.sheet)];
+  cfg.f.concat((A.extra || []).map(x => [x, x, 'text'])).forEach(f => {
+    const [name, , type] = f;
+    if (type === 'bool') row[name] = $('f-' + name).checked;
+    else if (type === 'multi') row[name] = [...document.querySelectorAll('input[name="f-purposes"]:checked')].map(x => x.value).join(',');
+    else row[name] = $('f-' + name).value;
+  });
+  const btn = $('editSave');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try {
+    const r = await apiPost({ action: 'adminSave', token: S.token, sheet: A.sheet, row });
+    if (!r.success) throw new Error(r.error);
+    closeSheets(); toast('Tersimpan.'); afterChange();
+  } catch (e) { toast('Gagal menyimpan: ' + e.message, 3500); }
+  btn.disabled = false; btn.textContent = 'Simpan';
+}
+async function deleteEdit() {
+  if (!A.edit || !confirm('Hapus data ini?')) return;
+  const r = await apiPost({ action: 'adminDelete', token: S.token, sheet: A.sheet, id: A.edit[KEYF(A.sheet)] }).catch(() => ({}));
+  if (r.success) { closeSheets(); toast('Data dihapus.'); afterChange(); }
+  else toast('Gagal menghapus: ' + (r.error || 'tidak diketahui'), 3500);
+}
+async function colOp(op) {
+  const name = prompt(op === 'add' ? 'Nama kolom baru (huruf/angka/_ , maks 30):' : 'Nama kolom yang dihapus:');
+  if (!name) return;
+  const r = await apiPost({ action: 'adminColumn', token: S.token, sheet: A.sheet, op, name: name.trim() }).catch(() => ({}));
+  if (r.success) { toast('Kolom diperbarui.'); loadAdmin(); }
+  else toast('Gagal: ' + (r.error || 'tidak diketahui'), 3500);
+}
+async function syncDoctors() {
+  const btn = $('adminSync');
+  btn.disabled = true;
+  toast('Menyinkronkan jadwal dokter dari website Hermina (sekitar 1 menit)...', 5000);
+  try {
+    const r = await apiPost({ action: 'adminSyncDoctors', token: S.token });
+    toast(r.success ? r.message : 'Gagal: ' + r.error, 6000);
+    if (r.success) afterChange();
+  } catch (e) { toast('Gagal: ' + e.message, 4000); }
+  btn.disabled = false;
+}
+function afterChange() { loadAdmin(); loadAll(true); }
+function forceLogout() {
+  S.token = ''; S.admin = null;
+  sessionStorage.clear();
+  toast('Sesi habis. Silakan login ulang.', 3500);
+  go('beranda');
+}
+async function logout() {
+  try { await apiPost({ action: 'logout', token: S.token }); } catch (e) {}
+  forceLogout();
+}
+
+/* ---------- Statistik admin ---------- */
+let ST = null, CHART = null;
+function needChart() {
+  if (window.Chart) return Promise.resolve();
+  return new Promise(res => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+    s.onload = res; s.onerror = res; document.head.appendChild(s);
+  });
+}
+async function loadStats() {
+  await needChart();
+  const box = $('statsBox');
+  box.innerHTML = '<p class="hint">Memuat statistik...</p>';
+  const r = await apiPost({ action: 'adminStats', token: S.token }).catch(() => ({ error: 'Gagal memuat' }));
+  if (!r.success) { if (/sesi/i.test(r.error || '')) forceLogout(); box.innerHTML = '<p class="hint">' + esc(r.error || 'Gagal memuat') + '</p>'; return; }
+  ST = r; drawStats();
+}
+function drawStats() {
+  if (!ST) return;
+  const days = Number(($('stPeriod') || {}).value || 30);
+  const visits = ST.visits.filter(v => !days || (Date.now() - new Date(v[0]).getTime()) <= days * 864e5);
+  const totW = visits.reduce((a, v) => a + v[1], 0);
+  const totU = visits.reduce((a, v) => a + v[2], 0);
+  const leads = ST.leads || [];
+  $('statsBox').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-box"><b>${totW.toLocaleString('id-ID')}</b><span>Kunjungan (${days || 'semua'} hari)</span></div>
+      <div class="stat-box"><b>${totU.toLocaleString('id-ID')}</b><span>Pengunjung unik</span></div>
+      <div class="stat-box"><b>${leads.length}</b><span>Total lead masuk</span></div>
+      <div class="stat-box"><b>${ST.ratings ? ST.ratings.avg : 0}</b><span>Rating rata-rata (${ST.ratings ? ST.ratings.count : 0} penilaian)</span></div>
+    </div>
+    <div class="stat-controls">
+      <select id="stPeriod" class="chip" aria-label="Periode">
+        <option value="7">7 hari terakhir</option><option value="30" selected>30 hari terakhir</option><option value="90">90 hari terakhir</option><option value="0">Semua</option>
+      </select>
+      <select id="stType" aria-label="Jenis grafik">
+        <option value="bar">Grafik batang</option><option value="line">Grafik garis</option>
+      </select>
+    </div>
+    <div class="chart-wrap"><canvas id="stChart" height="180"></canvas></div>
+    <h3 style="margin:18px 2px 8px">Lead Terbaru</h3>
+    <div class="tbl-wrap"><table class="admin"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Dokter</th><th>Poli</th><th>Petugas</th><th>Rencana</th><th>Sumber</th></tr></thead>
+    <tbody>${leads.slice(-50).reverse().map(l => `<tr>${l.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || '<tr><td class="hint" style="padding:12px">Belum ada lead.</td></tr>'}</tbody></table></div>`;
+  $('stPeriod').value = String(days);
+  $('stPeriod').addEventListener('change', drawStats);
+  $('stType').addEventListener('change', drawStats);
+  if (window.Chart) {
+    if (CHART) CHART.destroy();
+    CHART = new Chart($('stChart'), {
+      type: $('stType').value,
+      data: {
+        labels: visits.map(v => v[0]),
+        datasets: [
+          { label: 'Kunjungan', data: visits.map(v => v[1]), backgroundColor: 'rgba(10,122,75,.55)', borderColor: '#0a7a4b', tension: .3 },
+          { label: 'Pengunjung unik', data: visits.map(v => v[2]), backgroundColor: 'rgba(0,122,255,.45)', borderColor: '#007aff', tension: .3 }
+        ]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
+}
+
+/* ---------- Inisialisasi ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  /* tema awal (seperti live) */
+  try {
+    const t = localStorage.getItem('hm_theme');
+    if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) setTheme(true);
+  } catch (e) {}
+  /* banner demo */
+  if (localStorage.getItem('demo_banner_closed')) $('demoBanner').classList.add('hide');
+  $('demoBannerClose').addEventListener('click', () => { $('demoBanner').classList.add('hide'); try { localStorage.setItem('demo_banner_closed', '1'); } catch (e) {} });
+  /* navigasi */
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go, b.dataset.anchor)));
+  window.addEventListener('hashchange', routeFromHash);
+  /* header */
+  $('bellBtn').addEventListener('click', e => { e.stopPropagation(); toggleNotif(); });
+  document.addEventListener('click', e => { if (!e.target.closest('#notifPanel') && !e.target.closest('#bellBtn')) $('notifPanel').classList.remove('show'); });
+  $('notifPerm').addEventListener('click', askNotif);
+  $('menuBtn').addEventListener('click', () => openSheet('sheetMenu'));
+  $('emgLink').addEventListener('click', () => {});
+  $('btnAdmin').addEventListener('click', openLogin);
+  $('deskAdmin').addEventListener('click', openLogin);
+  $('btnInstall').addEventListener('click', installApp);
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); DEF = e; instShow(); });
+  window.addEventListener('appinstalled', () => { DEF = null; instShow(); });
+  instShow();
+  $('themeToggle').addEventListener('click', () => { toggleTheme(); closeSheets(); });
+  $('deskTheme').addEventListener('click', toggleTheme);
+  $('scrim').addEventListener('click', () => closeSheets());
+  document.querySelectorAll('.sheet .grab').forEach(g => g.addEventListener('click', () => closeSheets()));
+  /* beranda */
+  $('homeSearch').addEventListener('submit', e => { e.preventDefault(); $('jadwalSearch').value = $('homeSearchInput').value; go('jadwal'); renderDoctors(); });
+  $('carousel').addEventListener('mouseenter', () => clearInterval(S.timer));
+  $('carousel').addEventListener('mouseleave', restartTimer);
+  $('rekForm').addEventListener('submit', mintaRekomendasi);
+  $('stars').querySelectorAll('button').forEach(b => b.addEventListener('click', () => setStar(+b.dataset.star)));
+  $('ratingForm').addEventListener('submit', sendRating);
+  $('mapOpenBtn').addEventListener('click', () => window.open('https://www.google.com/maps?q=RS+Hermina+Balikpapan', '_blank', 'noopener'));
+  /* jadwal */
+  $('jadwalSearch').addEventListener('input', () => { S.docLimit = 24; renderDoctors(); });
+  $('doctorSpec').addEventListener('change', () => { S.docLimit = 24; renderDoctors(); });
+  $('doctorDay').addEventListener('change', () => { S.docLimit = 24; renderDoctors(); });
+  $('doctorMore').addEventListener('click', () => { S.docLimit += 24; renderDoctors(); });
+  $('bookForm').addEventListener('submit', sendBooking);
+  $('docBookBtn').addEventListener('click', () => { const i = DOC_OPEN; closeSheets(); if (i >= 0) bookDoctor(i); });
+  $('docShareBtn').addEventListener('click', () => { if (DOC_OPEN >= 0) shareDoctor(DOC_OPEN); });
+  /* paket */
+  $('mcuSearch').addEventListener('input', renderMcu);
+  $('pkgSearch').addEventListener('input', renderPkgs);
+  $('paketPesanBtn').addEventListener('click', () => openOrder(DETAIL.kind, DETAIL.idx));
+  $('paketTanya').addEventListener('click', () => {
+    const it = DETAIL.kind === 'mcu' ? S.mcu[DETAIL.idx] : DETAIL.kind === 'promo' ? S.promos[DETAIL.idx] : S.packages[DETAIL.idx];
+    const name = DETAIL.kind === 'promo' ? it.title : it.name;
+    const staff = forPurpose('paket')[0];
+    window.open(waLink(staff.number, 'Halo ' + staff.label + ', saya mau bertanya tentang ' + name), '_blank', 'noopener');
+  });
+  $('orderForm').addEventListener('submit', sendOrder);
+  /* bantuan */
+  $('qaForm').addEventListener('submit', askQ);
+  $('tSpec').addEventListener('change', fillTeleDoctors);
+  $('teleForm').addEventListener('submit', sendTele);
+  $('teleGpsBtn').addEventListener('click', () => {
+    if (!navigator.geolocation) return toast('Peramban tidak mendukung lokasi.');
+    navigator.geolocation.getCurrentPosition(p => teleSetPin(p.coords.latitude, p.coords.longitude),
+      () => toast('Lokasi tidak bisa diakses. Izinkan akses lokasi di peramban Anda.', 4000), { enableHighAccuracy: true, timeout: 20000 });
+  });
+  $('ambForm').addEventListener('submit', sendAmb);
+  $('gpsBtn').addEventListener('click', gpsAmb);
+  $('ambMapBtn').addEventListener('click', () => {
+    if (AM.lat == null) { initMap(); toast('Peta dibuka — ketuk peta atau ambil titik GPS untuk menandai lokasi jemput.'); return; }
+    window.open('https://www.google.com/maps?q=' + AM.lat.toFixed(6) + ',' + AM.lon.toFixed(6), '_blank', 'noopener');
+  });
+  /* inisialisasi peta ambulans saat halaman bantuan pertama dibuka */
+  const ambObserver = new MutationObserver(() => { if ($('page-bantuan').classList.contains('active')) initMap(); });
+  ambObserver.observe($('page-bantuan'), { attributes: true, attributeFilter: ['class'] });
+  /* admin */
+  $('loginForm').addEventListener('submit', doLogin);
+  $('adminSearch').addEventListener('input', renderAdmin);
+  $('adminAdd').addEventListener('click', () => openEdit(null));
+  $('adminSync').addEventListener('click', syncDoctors);
+  $('adminLogout').addEventListener('click', logout);
+  $('editForm').addEventListener('submit', saveEdit);
+  $('editDel').addEventListener('click', deleteEdit);
+  /* service worker */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* data + routing + notifikasi */
+  $('year').textContent = new Date().getFullYear();
+  routeFromHash();
+  loadAll();
+  setTimeout(pollNotif, 1200);
+  setInterval(() => { if (!document.hidden) pollNotif(); }, 120000);
+  document.addEventListener('afya-jadwal-ready', () => renderDoctors());
+  setTimeout(() => { if (/^#dr=/.test(location.hash)) { toast('Jadwal dokter tidak ditemukan. Mungkin sudah diperbarui.', 3000); history.replaceState(null, '', location.pathname + location.search); } }, 15000);
+});
