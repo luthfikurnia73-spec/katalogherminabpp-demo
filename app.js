@@ -786,7 +786,7 @@ function go(page, anchor) {
 function showPage(page, anchor) {
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
   document.querySelectorAll('[data-go]').forEach(b => {
-    if (b.closest('.desk-nav') || b.closest('.tabbar')) b.classList.toggle('on', b.dataset.go === page && !b.dataset.anchor);
+    if (b.closest('.tabbar')) b.classList.toggle('on', b.dataset.go === page && !b.dataset.anchor);
   });
   closeSheets();
   $('notifPanel').classList.remove('show');
@@ -1161,6 +1161,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const t = localStorage.getItem('hm_theme');
     if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) setTheme(true);
   } catch (e) {}
+  /* Tombol tema diikat PALING AWAL dan dijaga null: kegagalan binding lain
+     di bawah tidak boleh mematikan alih mode gelap/terang. */
+  const themeBtnEarly = $('themeBtn');
+  if (themeBtnEarly) themeBtnEarly.addEventListener('click', toggleTheme);
+  const themeToggleEarly = $('themeToggle');
+  if (themeToggleEarly) themeToggleEarly.addEventListener('click', () => { toggleTheme(); closeSheets(); });
   /* banner demo */
   if (localStorage.getItem('demo_banner_closed')) $('demoBanner').classList.add('hide');
   $('demoBannerClose').addEventListener('click', () => { $('demoBanner').classList.add('hide'); try { localStorage.setItem('demo_banner_closed', '1'); } catch (e) {} });
@@ -1174,15 +1180,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('menuBtn').addEventListener('click', () => openSheet('sheetMenu'));
   $('emgLink').addEventListener('click', () => {});
   $('btnAdmin').addEventListener('click', openLogin);
-  $('deskAdmin').addEventListener('click', openLogin);
   $('btnInstall').addEventListener('click', installApp);
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); DEF = e; instShow(); });
   window.addEventListener('appinstalled', () => { DEF = null; instShow(); });
   instShow();
-  $('themeToggle').addEventListener('click', () => { toggleTheme(); closeSheets(); });
-  $('deskTheme').addEventListener('click', toggleTheme);
-  const themeBtn = $('themeBtn');
-  if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
   $('scrim').addEventListener('click', () => closeSheets());
   document.querySelectorAll('.sheet .grab').forEach(g => g.addEventListener('click', () => closeSheets()));
   /* beranda */
