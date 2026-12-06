@@ -88,10 +88,14 @@ function forPurpose(p) {
   return p === 'igd' ? [{ label: 'SPGDT 24 Jam', number: SPGDT_NUMBER }] : [{ label: 'Pendaftaran', number: WA_NUMBER }];
 }
 const PURPOSE_LABEL = { paket: 'Petugas Pemesanan Paket', booking: 'Petugas Booking', telemedicine: 'Petugas Telemedicine', igd: 'Petugas SPGDT (IGD)' };
+function purposeLabel(purpose) {
+  const key = String(purpose || '').trim().toLowerCase();
+  return PURPOSE_LABEL[key] || 'Petugas';
+}
 function staffRadios(el, purpose, name) {
   if (!el) return;
   el.innerHTML = forPurpose(purpose).map((c, i) =>
-    `<label class="staff-opt"><input type="radio" name="${name}" value="${i}" ${i === 0 ? 'checked' : ''}><span class="av ${avClass(c.label)}">${esc(initials(c.label))}</span><span>${esc(c.label)}<small>${esc(PURPOSE_LABEL[purpose] || 'Petugas')}</small></span></label>`).join('');
+    `<label class="staff-opt"><input type="radio" name="${name}" value="${i}" ${i === 0 ? 'checked' : ''}><span class="av ${avClass(c.label)}">${esc(initials(c.label))}</span><span class="staff-meta"><b>${esc(c.label)}</b><small>${esc(purposeLabel(purpose))}</small></span></label>`).join('');
 }
 function pickedStaff(purpose, name) {
   const r = document.querySelector(`input[name="${name}"]:checked`);
@@ -512,7 +516,7 @@ function renderKonsul() {
   const el = $('konsulList'); if (!el) return;
   const msg = 'Halo RS Hermina Balikpapan, saya ingin menanyakan jadwal dokter.';
   el.innerHTML = forPurpose('paket').map(c =>
-    `<a class="staff-opt" target="_blank" rel="noopener" href="${waLink(c.number, msg)}"><span class="av ${avClass(c.label)}">${esc(initials(c.label))}</span><span>${esc(c.label)}<small>Ketuk untuk chat WhatsApp</small></span></a>`).join('');
+    `<a class="staff-opt" target="_blank" rel="noopener" href="${waLink(c.number, msg)}"><span class="av ${avClass(c.label)}">${esc(initials(c.label))}</span><span class="staff-meta"><b>${esc(c.label)}</b><small>Ketuk untuk chat WhatsApp</small></span></a>`).join('');
 }
 
 /* ---------- Telemedicine ---------- */
