@@ -77,8 +77,8 @@
         box-shadow:0 8px 24px rgba(23,68,45,.10);
         padding:10px 14px;
       }
-      .mark{width:40px;height:40px;border-radius:13px;flex:none;background:#fff;border:1px solid var(--stroke);display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 14px rgba(10,122,75,.18)}
-      .mark img{width:100%;height:100%;object-fit:contain;padding:3px;display:block}
+      .mark{width:48px;height:48px;border-radius:15px;flex:none;background:#fff;border:1px solid var(--stroke);display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 14px rgba(10,122,75,.18)}
+      .mark img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;padding:6px;display:block}
       .topbar .tt{flex:1;min-width:0}
       .topbar .tt b{display:block;font-size:15.5px;letter-spacing:-.02em;line-height:1.15}
       .topbar .tt span{display:block;font-size:12px;color:var(--ink-3);margin-top:1px}
@@ -535,9 +535,27 @@ html.dark table.admin .acts button{background:rgba(255,255,255,.08);color:var(--
 html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
 
     
-/* Kredit pengembang: tampil di semua halaman (elemen bersama di luar <main>) */
-.dev-credit{margin:30px 0 4px;text-align:center;font-size:12.5px;line-height:1.7;color:var(--ink-3)}
-.dev-credit b{color:var(--ink-2);font-weight:700}
+/* ================= PERBAIKAN 3 (Des 2026): petugas, footer, logo ================= */
+/* 1) Pilih Petugas SATU BARIS: aturan ini harus menang dari `.field label{display:block}`
+      (spesifisitas .field label = 0,1,1 > .staff-opt = 0,1,0 — itulah sebabnya dulu bertumpuk). */
+.field label.staff-opt,.staff-list .staff-opt{display:flex;align-items:center;gap:11px;text-align:left}
+.field label.staff-opt{margin:0;font-size:14.5px;font-weight:400}
+/* Warna teks eksplisit: jangan warisi putih dari kartu berwarna (.wa-card hijau) */
+.staff-opt{color:var(--ink)}
+.staff-opt .staff-meta{min-width:0;display:block;line-height:1.35}
+.staff-opt .staff-meta b{font-weight:700}
+.staff-opt .staff-meta small{display:block;color:var(--ink-3);font-size:12px;font-weight:500;margin-top:1px}
+/* Mode gelap: kartu petugas di dalam .wa-card diberi kaca gelap agar teks tetap terbaca */
+html.dark .wa-card .staff-opt{background:rgba(6,32,20,.62)}
+/* 2) Kredit pengembang menyatu dengan footer (di bawah baris copyright) */
+footer.foot .dev-by{display:block;margin-top:2px}
+footer.foot .dev-by b{color:var(--ink-2);font-weight:700}
+footer.foot-mini{margin-top:26px}
+/* 3) Logo lebih lega di desktop agar karya logo tampil utuh */
+@media (min-width:1024px){
+  .mark{width:52px;height:52px;border-radius:17px}
+  .mark img{padding:7px}
+}
 </style>
   </head>
   <body>
@@ -743,6 +761,7 @@ html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
           <b>Katalog RS Hermina Balikpapan</b><br />
           <span id="footerText">Tarif dan jadwal dapat berubah; konfirmasi ke petugas sebelum datang.</span><br />
           © <span id="year">2026</span> RS Hermina Balikpapan.
+          <span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span>
         </footer>
       </main>
 
@@ -780,6 +799,7 @@ html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
 
         <div id="docList"></div>
         <button type="button" class="btn ghost" id="doctorMore" style="width:100%;margin-top:6px">Tampilkan Lebih Banyak</button>
+        <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
       </main>
 
       <!-- ================= PAKET ================= -->
@@ -811,6 +831,7 @@ html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
         </section>
 
         <p class="proto-note">Tarif dan ketersediaan paket dapat berubah sewaktu-waktu — konfirmasi ke petugas sebelum datang.</p>
+        <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
       </main>
 
       <!-- ================= CEK DATA ================= -->
@@ -853,6 +874,7 @@ html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Booking <b>baru dieksekusi setelah Anda menekan “Ya, ini data saya”</b>. Jika data tidak ditemukan, silakan daftar dulu melalui petugas.</span></li>
           </ul>
         </div>
+        <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
       </main>
 
       <!-- ================= LAYANAN & BANTUAN ================= -->
@@ -1011,8 +1033,7 @@ html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
             <div class="body">Tidak. Katalog web ini penyempurna: menjangkau pasien yang belum memasang aplikasi, dengan sumber jadwal yang sama dari AFYA. Kanal resmi Hermina dan Mobile JKN tetap menjadi jalur utama sesuai jenis layanan Anda.</div>
           </details>
         </section>
-
-        
+        <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
       </main>
 
       <!-- ================= ADMIN ================= -->
@@ -1043,10 +1064,9 @@ html.dark .chip.on,html.dark .b-padma{background:#0a7a4b;color:#fff}
         <div id="statsBox" style="margin-top:6px"></div>
 
         <button type="button" class="btn red" id="adminLogout" style="width:100%;margin-top:14px">Keluar dari Admin</button>
+        <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
       </main>
     </div>
-
-      <p class="dev-credit">Developed by <b>Luthfi Kurnia, S.KM</b></p>
 
     <!-- ================= BOTTOM NAV ================= -->
     <nav class="tabbar" aria-label="Navigasi utama">
