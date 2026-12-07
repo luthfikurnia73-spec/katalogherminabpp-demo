@@ -453,18 +453,20 @@ html.dark .leaflet-tile{filter:invert(.92) hue-rotate(180deg) brightness(.9) con
   #page-beranda>#sec-rating{grid-column:1}
   #page-beranda>footer.foot{grid-column:1/-1}
   .pop-grid{grid-template-columns:1fr}
-  /* Jadwal: sidebar filter + daftar lebar */
-  #page-jadwal.active{display:grid;grid-template-columns:318px 1fr;column-gap:26px;align-items:start;grid-template-areas:"title title" "sub sub" "upd upd" "note note" "search list" "filter list" "chips list" "count list" "more more"}
+  /* Jadwal: bilah filter horizontal di atas + daftar lebar penuh (tanpa kolom filter kiri) */
+  #page-jadwal.active{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-items:start;grid-template-areas:"title title title" "sub sub sub" "upd upd upd" "note note note" "search filter filter" "chips chips count" "info info info" "list list list" "more more more" "foot foot foot"}
   #page-jadwal>.page-title{grid-area:title}
   #page-jadwal>.sub{grid-area:sub}
   #page-jadwal>.updated-line{grid-area:upd}
   #page-jadwal>#jadwalNote{grid-area:note}
-  #page-jadwal>.searchbar{grid-area:search}
-  #page-jadwal>.filter-row{grid-area:filter;grid-template-columns:1fr}
-  #page-jadwal>#payerChips{grid-area:chips}
-  #page-jadwal>.count-line{grid-area:count}
+  #page-jadwal>.searchbar{grid-area:search;align-self:end;margin-top:0}
+  #page-jadwal>.filter-row{grid-area:filter;grid-template-columns:1fr 1fr;align-self:end;margin-top:0}
+  #page-jadwal>#payerChips{grid-area:chips;flex-wrap:wrap;overflow:visible;align-self:center}
+  #page-jadwal>#payerInfo{grid-area:info}
+  #page-jadwal>.count-line{grid-area:count;align-self:center;justify-self:end;text-align:right}
   #page-jadwal>#docList{grid-area:list;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
-  #page-jadwal>#doctorMore{grid-area:more;max-width:440px}
+  #page-jadwal>#doctorMore{grid-area:more;max-width:440px;justify-self:center}
+  #page-jadwal>footer.foot{grid-area:foot}
   /* Paket: grid lebar penuh */
   #mcuGrid,#pkgGrid{grid-template-columns:repeat(auto-fill,minmax(335px,1fr))}
   /* Bantuan: dua kolom panel */
