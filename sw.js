@@ -1,5 +1,5 @@
 /* Service worker RS Hermina Balikpapan: cepat (cache), tetap jalan saat sinyal lemah, notifikasi. Naikkan V bila mengganti file. */
-const V='hm-v8',SHELL=['./','icon-192.png','icon-512.png','manifest.webmanifest'];
+const V='hm-v9',SHELL=['./','icon-192.png','icon-512.png','manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!=='hm-cfg').map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 function nf(r,ms,fb){return new Promise(res=>{let done=false;const ok=x=>{if(!done){done=true;res(x);}};

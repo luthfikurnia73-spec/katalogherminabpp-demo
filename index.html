@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f4f9f6" />
     <meta name="description" content="Katalog RS Hermina Balikpapan — jadwal dokter, paket MCU & layanan, booking Padma. (Situs demo tampilan baru)" />
-    <link rel="icon" href="icon-192.png" />
+    <link rel="icon" id="faviconLink" href="icon-192.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <title>Katalog RS Hermina Balikpapan — Demo Tampilan Baru</title>
-    <script>try{var TH={terang:'#f4f9f6',gelap:'#0b1511',natal:'#fdf8f1',tahunbaru:'#17102b',minang:'#faf3e3',dayak:'#fdf6ea'};var v=localStorage.getItem('hm_theme2');if(!v){var sk=localStorage.getItem('hm_skin'),mp={natal:'natal','tahun-baru':'tahunbaru',minangkabau:'minang',dayak:'dayak'};if(sk&&mp[sk])v=mp[sk];else if(localStorage.getItem('hm_theme')==='dark')v='gelap';else if(!localStorage.getItem('hm_theme')&&matchMedia('(prefers-color-scheme: dark)').matches)v='gelap';else v='terang';try{localStorage.setItem('hm_theme2',v)}catch(e){}}if(!TH[v])v='terang';document.documentElement.setAttribute('data-theme',v);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=TH[v];}catch(e){document.documentElement.setAttribute('data-theme','terang')}</script>
+    <script>try{var TH={terang:'#f4f9f6',gelap:'#0b1511',natal:'#c1271b',tahunbaru:'#17102b',minang:'#faf3e3',dayak:'#fdf6ea'};var v=localStorage.getItem('hm_theme2');if(!v){var sk=localStorage.getItem('hm_skin'),mp={natal:'natal','tahun-baru':'tahunbaru',minangkabau:'minang',dayak:'dayak'};if(sk&&mp[sk])v=mp[sk];else if(localStorage.getItem('hm_theme')==='dark')v='gelap';else if(!localStorage.getItem('hm_theme')&&matchMedia('(prefers-color-scheme: dark)').matches)v='gelap';else v='terang';try{localStorage.setItem('hm_theme2',v)}catch(e){}}if(!TH[v])v='terang';document.documentElement.setAttribute('data-theme',v);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=TH[v];if(v==='natal'){var f=document.querySelector('link[rel="icon"]');if(f)f.href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 1l2.4 5 5.4.7-4 3.7 1.1 5.3L32 13l-4.9 2.7 1.1-5.3-4-3.7 5.4-.7z" fill="#f2b01e"/><path d="M32 9l8 12h-4.4L44 34h-5l9.5 14H15.5L25 34h-5l8.4-13H24z" fill="#1e7a46"/><rect x="28" y="48" width="8" height="9" fill="#8a5a2b"/><circle cx="26" cy="31" r="3" fill="#d92323"/><circle cx="38" cy="38" r="3" fill="#f2b01e"/><circle cx="28" cy="42" r="3" fill="#3f8fd2"/></svg>');}}catch(e){document.documentElement.setAttribute('data-theme','terang')}</script>
     <style>
 
       :root{
@@ -680,6 +680,33 @@ html[data-theme='natal'] .dock-decor{display:block}
 /* Ukuran stiker di dalam banner */
 .banner-decor .stk{width:40px;height:40px}
 .banner-decor .stk.sm{width:32px;height:32px}
+
+/* ================= IKON BERTEMA NATAL (Perbaikan Tema 3) =================
+   Set ikon kedua (.icx-natal) berdampingan dengan ikon normal di dock & header.
+   Default tersembunyi; HANYA tampil saat data-theme='natal', dan ikon normal
+   pada konteks yang sama disembunyikan. Tema lain tidak terpengaruh sama sekali.
+   Bentuk utama ikon memakai currentColor (mengikuti warna tab aktif/nonaktif
+   persis seperti ikon normal); detail merah/emas/hijau adalah aksen dekoratif. */
+.icx-natal{display:none}
+html[data-theme='natal'] .icx-natal{display:block}
+html[data-theme='natal'] nav.tabbar button>svg:not(.icx-natal),
+html[data-theme='natal'] #bellBtn>svg:not(.icx-natal),
+html[data-theme='natal'] .skin-btn>svg:not(.icx-natal){display:none}
+/* Topi Santa kecil menempel di sudut logo header — hanya Natal, tanpa menggeser tata letak */
+.mark-hat{display:none;position:absolute;top:-9px;left:-8px;width:25px;height:18px;z-index:2;pointer-events:none;transform:rotate(-13deg);filter:drop-shadow(0 2px 2px rgba(90,30,10,.25))}
+.mark-hat svg{width:100%;height:100%;display:block}
+html[data-theme='natal'] .mark{position:relative}
+html[data-theme='natal'] .mark-hat{display:block}
+@media (min-width:1024px){.mark-hat{width:28px;height:20px;top:-10px;left:-9px}}
+/* Salju halus khusus banner ucapan Beranda — CSS murni, hanya Natal.
+   Dua lapis titik salju bergerak turun perlahan di belakang teks banner. */
+.skin-banner .snow{display:none}
+html[data-theme='natal'] .skin-banner{overflow:hidden}
+html[data-theme='natal'] .skin-banner .snow{display:block;position:absolute;left:0;right:0;top:-120px;height:calc(100% + 120px);z-index:0;pointer-events:none;background-repeat:repeat;background-size:220px 120px;background-image:radial-gradient(2.2px 2.2px at 20px 30px, rgba(255,255,255,.95) 50%, transparent 51%),radial-gradient(1.6px 1.6px at 70px 90px, rgba(165,200,230,.75) 50%, transparent 51%),radial-gradient(2.8px 2.8px at 130px 50px, rgba(255,255,255,.85) 50%, transparent 51%),radial-gradient(1.4px 1.4px at 185px 105px, rgba(165,200,230,.65) 50%, transparent 51%),radial-gradient(2px 2px at 100px 15px, rgba(255,255,255,.8) 50%, transparent 51%);animation:snowfall 6.5s linear infinite}
+html[data-theme='natal'] .skin-banner .snow::before{content:"";position:absolute;inset:0;background-repeat:repeat;background-size:150px 120px;background-image:radial-gradient(1.5px 1.5px at 30px 60px, rgba(255,255,255,.8) 50%, transparent 51%),radial-gradient(2.4px 2.4px at 95px 20px, rgba(255,255,255,.7) 50%, transparent 51%),radial-gradient(1.3px 1.3px at 125px 95px, rgba(165,200,230,.6) 50%, transparent 51%);animation:snowfall 9.5s linear infinite}
+html[data-theme='natal'] .skin-banner>p,html[data-theme='natal'] .skin-banner>.banner-decor,html[data-theme='natal'] .skin-banner>.sb-close{position:relative;z-index:1}
+@keyframes snowfall{from{transform:translateY(0)}to{transform:translateY(120px)}}
+@media (prefers-reduced-motion: reduce){html[data-theme='natal'] .skin-banner .snow,html[data-theme='natal'] .skin-banner .snow::before{animation:none}}
 </style>
   </head>
   <body>
@@ -692,6 +719,13 @@ html[data-theme='natal'] .dock-decor{display:block}
 <symbol id="stk-snowman" viewBox="0 0 64 64"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><circle cx="32" cy="42" r="13" fill="#ffffff"/><circle cx="32" cy="19" r="9.5" fill="#ffffff"/><path d="M22.5 25.5 Q32 31 41.5 25.5 L41.5 30.5 Q32 35.5 22.5 30.5Z" fill="#d92323"/><rect x="36" y="28.5" width="5.5" height="10" rx="2" fill="#d92323"/></g><path d="M20 38 L10.5 32.5 M44 38 L53.5 31" stroke="#8a5a2b" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="28.5" cy="18" r="1.4" fill="#33302e"/><circle cx="35.5" cy="18" r="1.4" fill="#33302e"/><path d="M32 20.5 L41.5 22.5 L32 24Z" fill="#f08c1e"/><circle cx="32" cy="38" r="1.5" fill="#33302e"/><circle cx="32" cy="44.5" r="1.5" fill="#33302e"/></symbol>
 <symbol id="stk-deer" viewBox="0 0 64 64"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><ellipse cx="16.5" cy="28" rx="5.5" ry="3.6" fill="#b5763a" transform="rotate(-24 16.5 28)"/><ellipse cx="47.5" cy="28" rx="5.5" ry="3.6" fill="#b5763a" transform="rotate(24 47.5 28)"/><ellipse cx="32" cy="37" rx="13" ry="14" fill="#b5763a"/></g><path d="M24 25 C20.5 17 21.5 11 17.5 6.5 M22.5 18 C18.5 16 16.8 13 16 9.5 M40 25 C43.5 17 42.5 11 46.5 6.5 M41.5 18 C45.5 16 47.2 13 48 9.5" stroke="#8a5a2b" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="44" rx="7" ry="5.5" fill="#e8c39a"/><circle cx="26.5" cy="35" r="1.6" fill="#33302e"/><circle cx="37.5" cy="35" r="1.6" fill="#33302e"/><circle cx="32" cy="41.5" r="3.1" fill="#d92323"/></symbol>
 <symbol id="stk-penguin" viewBox="0 0 64 64"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><ellipse cx="32" cy="34" rx="14" ry="19" fill="#2e3138"/><path d="M21.5 51.5 h7.5 l-1.2 4.5 h-7.5Z" fill="#f08c1e"/><path d="M35 51.5 h7.5 l1.2 4.5 h-7.5Z" fill="#f08c1e"/></g><ellipse cx="32" cy="39" rx="8.6" ry="12" fill="#ffffff"/><path d="M19.5 21.5 Q32 28 44.5 21.5 L44.5 26.5 Q32 32 19.5 26.5Z" fill="#d92323"/><circle cx="27" cy="27" r="2" fill="#ffffff"/><circle cx="37" cy="27" r="2" fill="#ffffff"/><circle cx="27" cy="27.4" r="1.1" fill="#22252b"/><circle cx="37" cy="27.4" r="1.1" fill="#22252b"/><path d="M28.5 30.5 L35.5 30.5 L32 34.5Z" fill="#f08c1e"/></symbol>
+<symbol id="navx-home" viewBox="0 0 24 24"><path d="m3 10.5 9-7 9 7V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20V10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="16.6" r="2.7" fill="none" stroke="#1e7a46" stroke-width="1.7"/><circle cx="10.1" cy="14.9" r=".62" fill="#d92323"/><circle cx="13.9" cy="14.9" r=".62" fill="#d92323"/><circle cx="12" cy="18.5" r=".62" fill="#f2b01e"/><circle cx="9.7" cy="17.9" r=".55" fill="#f2b01e"/><circle cx="14.3" cy="17.9" r=".55" fill="#d92323"/><g stroke="#fff" stroke-width=".9" stroke-linejoin="round" paint-order="stroke"><path d="M8.7 5.1 Q9.3 1.5 12.9 1.2 Q16.3.9 17 4.3 Q12.9 3.1 8.7 5.1Z" fill="#d92323"/></g><rect x="8.2" y="4.5" width="8.8" height="2" rx="1" fill="#fff"/><circle cx="17.3" cy="3.6" r="1.25" fill="#fff"/></symbol>
+<symbol id="navx-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></g><path d="M12 .7l1.05 2.15 2.35.3-1.72 1.6.45 2.3L12 5.95l-2.13 1.1.45-2.3-1.72-1.6 2.35-.3Z" fill="#f2b01e" stroke="#fff" stroke-width=".8" stroke-linejoin="round" paint-order="stroke"/><circle cx="8.4" cy="14.6" r="1.55" fill="#d92323"/><circle cx="15.6" cy="14.6" r="1.55" fill="#1e7a46"/><circle cx="12" cy="17.8" r="1.25" fill="#f2b01e"/></symbol>
+<symbol id="navx-gift" viewBox="0 0 24 24"><g stroke="#fff" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke"><rect x="4" y="11" width="16" height="9.6" rx="1.6" fill="#d92323"/><rect x="3" y="7.6" width="18" height="3.8" rx="1.6" fill="#e5322a"/><ellipse cx="9" cy="5.6" rx="2.6" ry="1.7" transform="rotate(-24 9 5.6)" fill="#f2b01e"/><ellipse cx="15" cy="5.6" rx="2.6" ry="1.7" transform="rotate(24 15 5.6)" fill="#f2b01e"/></g><rect x="10.9" y="7.6" width="2.2" height="13" fill="#f2b01e"/><circle cx="12" cy="6.6" r="1.25" fill="#d9940d"/></symbol>
+<symbol id="navx-cek" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.3" cy="11.3" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.1 17.1c.7-1.7 1.8-2.5 3.2-2.5s2.5.8 3.2 2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M14.6 10.4h4.2M14.6 13.9h4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/><g stroke="#fff" stroke-width=".8" stroke-linejoin="round" paint-order="stroke"><path d="M3 5.9Q3.5 2.4 6.9 2.1q3-.2 3.6 2.9Q6.9 4 3 5.9Z" fill="#d92323"/></g><rect x="2.5" y="5.1" width="8.2" height="1.8" rx=".9" fill="#fff"/><circle cx="11.1" cy="4.3" r="1.15" fill="#fff"/></symbol>
+<symbol id="navx-bell" viewBox="0 0 24 24"><g stroke="#fff" stroke-width="1.2" stroke-linejoin="round" paint-order="stroke"><path d="M12 5.6C9.7 2.8 6.5 3.5 7.1 5.3c.4 1.4 3.1 1.4 4.9.3 1.8 1.1 4.5 1.1 4.9-.3.6-1.8-2.6-2.5-4.9.3Z" fill="#d92323"/><path d="M12 6.4c3.7 0 5.3 3 5.3 6.4v3.4H6.7v-3.4c0-3.4 1.6-6.4 5.3-6.4Z" fill="#f2b01e"/></g><rect x="6.7" y="14.4" width="10.6" height="1.8" fill="#d9940d"/><circle cx="12" cy="19.1" r="1.9" fill="#b5761e" stroke="#fff" stroke-width="1" paint-order="stroke"/><path d="M9.2 9.6c-.7 1-1 2.1-1 3.4" stroke="#ffe1a1" stroke-width="1.2" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="navx-tree" viewBox="0 0 24 24"><path d="M12 .3l.95 2 2.2.3-1.6 1.5.4 2.2L12 5.2l-1.95 1.1.4-2.2-1.6-1.5 2.2-.3Z" fill="#f2b01e"/><g stroke="#fff" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke"><path d="M12 5.2l3.3 4.9h-1.9l3.4 5h-2.1l3.9 5.3H5.4l3.9-5.3H7.2l3.4-5H8.7Z" fill="#1e7a46"/></g><rect x="11" y="20.4" width="2" height="2.2" fill="#8a5a2b"/><circle cx="10.2" cy="13" r=".95" fill="#d92323"/><circle cx="13.9" cy="16" r=".95" fill="#f2b01e"/><circle cx="10.6" cy="18" r=".95" fill="#3f8fd2"/></symbol>
+<symbol id="navx-hat" viewBox="0 0 48 34"><g stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"><path d="M7 21Q9 6 25 4q13-1.4 18 9 1.6 3.4.6 6.4Q25 12 7 21Z" fill="#d92323"/><rect x="3.5" y="19.5" width="38" height="7.5" rx="3.7" fill="#ffffff"/></g><circle cx="43.5" cy="14.5" r="4.4" fill="#fff"/></symbol>
 </defs></svg>
 
     <div class="app">
@@ -713,6 +747,7 @@ html[data-theme='natal'] .dock-decor{display:block}
       <header class="topbar">
         <div class="mark">
           <img src="logo-hermina.png" alt="Logo RS Hermina Balikpapan" />
+          <span class="mark-hat" aria-hidden="true"><svg viewBox="0 0 48 34"><use href="#navx-hat"/></svg></span>
         </div>
         <span class="header-decor" aria-hidden="true"><svg class="stk"><use href="#stk-bell"/></svg></span>
         <div class="tt">
@@ -722,10 +757,12 @@ html[data-theme='natal'] .dock-decor{display:block}
         <span class="pill-proto">Situs Demo</span>
         <button type="button" class="icon-btn" id="bellBtn" aria-label="Pemberitahuan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <svg class="icx-natal" viewBox="0 0 24 24" aria-hidden="true"><use href="#navx-bell"/></svg>
           <span class="bell-n hidden" id="bellN">0</span>
         </button>
         <button type="button" class="skin-btn" id="skinBtn" aria-label="Pilih tema tampilan" title="Tema Tampilan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 1 9-9c0 1.9-1.5 3-3.2 3h-1.6a2.3 2.3 0 0 0-1.8 3.6c.4.4.6.9.6 1.4 0 1.7-1.3 3-3 3Z"/><circle cx="7.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/></svg>
+          <svg class="icx-natal" viewBox="0 0 24 24" aria-hidden="true"><use href="#navx-tree"/></svg>
           <span>Tema</span>
         </button>
         <button type="button" class="icon-btn" id="menuBtn" aria-label="Menu">
@@ -759,6 +796,7 @@ html[data-theme='natal'] .dock-decor{display:block}
       <!-- ================= BERANDA ================= -->
       <main class="page" id="page-beranda" data-page="beranda">
         <div class="skin-banner" id="skinBanner" hidden>
+          <span class="snow" aria-hidden="true"></span>
           <p id="skinBannerText"></p>
           <span class="banner-decor" aria-hidden="true"><span class="bd bd-natal"><svg class="stk"><use href="#stk-tree"/></svg><svg class="stk sm"><use href="#stk-gift"/></svg></span><span class="bd bd-tahunbaru"><svg width="46" height="46" viewBox="0 0 28 28" aria-hidden="true"><g stroke="#e9c767" stroke-width="1.8" stroke-linecap="round"><path d="M14 13V4M14 13l6-5M14 13l-6-5M14 13l8 2M14 13l-8 2M14 13l5 6M14 13l-5 6"/></g><circle cx="14" cy="13" r="2" fill="#e9c767"/><circle cx="24" cy="22" r="1.4" fill="#f2d38a"/><circle cx="4" cy="21" r="1.2" fill="#f2d38a"/></svg></span><span class="bd bd-minang"><svg width="76" height="24" viewBox="0 0 58 16" aria-hidden="true"><path d="M0.5 15 L7 6.5 L10 11 L14.5 3.5 L17.5 11 L22 6.5 L28.5 15 Z M29.5 15 L36 6.5 L39 11 L43.5 3.5 L46.5 11 L51 6.5 L57.5 15 Z" fill="#8c2434" fill-opacity=".75"/></svg></span><span class="bd bd-dayak"><svg width="76" height="45" viewBox="0 0 80 48" aria-hidden="true"><path d="M47 4l26 9-25 4c2.5-4.5 2-9-1-13z" fill="#b3541e" fill-opacity=".9"/><path d="M17 23c9-6.5 23-8 31-2.5C51 29 45.5 35.5 36 37.5 27 39.5 17.5 36 14.5 30.5 13.2 27.5 14 25 17 23z" fill="#b3541e" fill-opacity=".9"/><path d="M15.5 30.5L2 45l7.5 1L21 34.5z" fill="#b3541e" fill-opacity=".9"/></svg></span></span>
           <button type="button" class="sb-close" id="skinBannerClose" aria-label="Tutup banner ucapan">✕</button>
@@ -1215,22 +1253,27 @@ html[data-theme='natal'] .dock-decor{display:block}
     <nav class="tabbar" aria-label="Navigasi utama">
       <button type="button" data-go="beranda">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7 9 7V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20V10.5Z"/><path d="M9 21v-6h6v6"/></svg>
+        <svg class="icx-natal" viewBox="0 0 24 24" aria-hidden="true"><use href="#navx-home"/></svg>
         Beranda
       </button>
       <button type="button" data-go="jadwal">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <svg class="icx-natal" viewBox="0 0 24 24" aria-hidden="true"><use href="#navx-cal"/></svg>
         Jadwal
       </button>
       <button type="button" data-go="paket">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7s-4.5.2-4.5-2.5C7.5 2 12 2.6 12 7ZM12 7s4.5.2 4.5-2.5C16.5 2 12 2.6 12 7Z"/></svg>
+        <svg class="icx-natal" viewBox="0 0 24 24" aria-hidden="true"><use href="#navx-gift"/></svg>
         Paket
       </button>
       <button type="button" data-go="cek-data">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        <svg class="icx-natal" viewBox="0 0 24 24" aria-hidden="true"><use href="#navx-cek"/></svg>
         Cek Data
       </button>
       <button type="button" data-go="bantuan">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.2 9.2A2.9 2.9 0 1 1 12 12.2c-.8 0-1 .5-1 1.3"/><circle cx="12" cy="17" r=".4" fill="currentColor"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.2 9.2A2.9 2.9 0 1 1 12 12.2c-.8 0-1 .5-1 1.3"/><circle cx="12" cy="17" r=".4" fill="currentColor"/></svg>
+        <svg class="icx-natal" viewBox="0 0 24 24" aria-hidden="true"><use href="#navx-bell"/></svg>
         Bantuan
       </button>
     </nav>

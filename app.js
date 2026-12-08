@@ -818,9 +818,13 @@ function routeFromHash() {
    tanpa kunci apa pun mengikuti prefers-color-scheme. Logika migrasi yang sama
    juga berjalan di skrip head index.html agar tema terpasang sebelum render. */
 const THEME_META = {
-  'terang': '#f4f9f6', 'gelap': '#0b1511', 'natal': '#fdf8f1',
+  'terang': '#f4f9f6', 'gelap': '#0b1511', 'natal': '#c1271b',
   'tahunbaru': '#17102b', 'minang': '#faf3e3', 'dayak': '#fdf6ea'
 };
+/* Favicon khusus tema Natal (pohon Natal, data-URI SVG) — dipasang saat tema
+   Natal aktif dan dikembalikan ke ikon asal (icon-192.png) di tema lain. */
+const FAVICON_NATAL = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 1l2.4 5 5.4.7-4 3.7 1.1 5.3L32 13l-4.9 2.7 1.1-5.3-4-3.7 5.4-.7z" fill="#f2b01e"/><path d="M32 9l8 12h-4.4L44 34h-5l9.5 14H15.5L25 34h-5l8.4-13H24z" fill="#1e7a46"/><rect x="28" y="48" width="8" height="9" fill="#8a5a2b"/><circle cx="26" cy="31" r="3" fill="#d92323"/><circle cx="38" cy="38" r="3" fill="#f2b01e"/><circle cx="28" cy="42" r="3" fill="#3f8fd2"/></svg>');
+const FAVICON_DEFAULT = 'icon-192.png';
 const THEME_NAMES = ['terang', 'gelap', 'natal', 'tahunbaru', 'minang', 'dayak'];
 const THEME_BANNERS = {
   'natal': '<b>Selamat Hari Natal</b> — damai dan sukacita menyertai Anda dan keluarga.',
@@ -873,6 +877,8 @@ function applyTheme(name, save) {
   document.documentElement.setAttribute('data-theme', name);
   const mt = document.querySelector('meta[name=theme-color]');
   if (mt) mt.content = THEME_META[name];
+  const fav = document.getElementById('faviconLink');
+  if (fav) fav.href = name === 'natal' ? FAVICON_NATAL : FAVICON_DEFAULT;
   if (save !== false) { try { localStorage.setItem('hm_theme2', name); } catch (e) {} }
   renderThemeUI();
 }
