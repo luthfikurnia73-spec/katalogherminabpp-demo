@@ -811,7 +811,7 @@ function routeFromHash() {
 
 /* ---------- Tema tampilan — SATU pemilih (data-theme) ----------
    Keputusan pengguna: mode terang/gelap dan tema musiman/budaya disatukan menjadi
-   tema-tema mandiri yang setara: terang | gelap | natal | tahunbaru | minang | dayak.
+   tema-tema mandiri yang setara: terang | gelap | natal | tahunbaru | minang | dayak | jawa.
    Diterapkan lewat atribut data-theme pada <html>; setiap tema punya palet CSS penuh.
    Pilihan tersimpan di localStorage 'hm_theme2'. Migrasi dari kunci lama:
    hm_skin (natal/tahun-baru/minangkabau/dayak) menang atas hm_theme (dark/light);
@@ -819,18 +819,26 @@ function routeFromHash() {
    juga berjalan di skrip head index.html agar tema terpasang sebelum render. */
 const THEME_META = {
   'terang': '#f4f9f6', 'gelap': '#0b1511', 'natal': '#c1271b',
-  'tahunbaru': '#17102b', 'minang': '#faf3e3', 'dayak': '#fdf6ea'
+  'tahunbaru': '#1b1035', 'minang': '#faf3e3', 'dayak': '#fdf6ea', 'jawa': '#f3e9d2'
 };
 /* Favicon khusus tema Natal (pohon Natal, data-URI SVG) — dipasang saat tema
    Natal aktif dan dikembalikan ke ikon asal (icon-192.png) di tema lain. */
 const FAVICON_NATAL = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 1l2.4 5 5.4.7-4 3.7 1.1 5.3L32 13l-4.9 2.7 1.1-5.3-4-3.7 5.4-.7z" fill="#f2b01e"/><path d="M32 9l8 12h-4.4L44 34h-5l9.5 14H15.5L25 34h-5l8.4-13H24z" fill="#1e7a46"/><rect x="28" y="48" width="8" height="9" fill="#8a5a2b"/><circle cx="26" cy="31" r="3" fill="#d92323"/><circle cx="38" cy="38" r="3" fill="#f2b01e"/><circle cx="28" cy="42" r="3" fill="#3f8fd2"/></svg>');
 const FAVICON_DEFAULT = 'icon-192.png';
-const THEME_NAMES = ['terang', 'gelap', 'natal', 'tahunbaru', 'minang', 'dayak'];
+/* Favicon per tema budaya (mengikuti pola Natal): kembang api Tahun Baru & gonjong Minangkabau
+   berupa string SVG; enggang Dayak & kawung Jawa dirangkai dari path sprite yang sama. */
+const FAVICON_TAHUNBARU = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1B1035"/><g stroke="#F5C542" stroke-width="3" stroke-linecap="round"><path d="M32 30V12M32 30l11-11M32 30h14M32 30l11 11M32 30v14M32 30l-11 11M32 30H18M32 30L21 19"/></g><circle cx="32" cy="30" r="3.4" fill="#FFE9A8"/><circle cx="14" cy="48" r="3" fill="#FF5C8A"/><circle cx="50" cy="50" r="3" fill="#4FC3F7"/><circle cx="52" cy="14" r="2.6" fill="#69F0AE"/></svg>');
+const FAVICON_MINANG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#7B1E26"/><path d="M6 22 C16 38 24 41 32 41.4 C40 41 48 38 58 22 C49.5 34.5 41 37.6 32 37.8 C23 37.6 14.5 34.5 6 22Z" fill="#E3A008"/><rect x="14" y="45" width="36" height="5" rx="2" fill="#1A1A1A"/></svg>');
+const FAVICON_DAYAK = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#F7F3E9"/><g transform="translate(8,8) scale(2)"><path d="M10.2 6.2 C6.2 6.8 3.2 9.4 2 12.8 C1.6 13.9 2.4 14.7 3.6 14.3 C6.4 13.5 9 12 11 10.2Z" fill="#F2B705"/><path d="M10.2 5.2 C13.8 3.8 17.6 5.8 18.4 9.6 C19 12.8 17.9 15.8 15.8 17.4 L16.8 21.6 L11.2 21.6 C12 18.2 11.6 15.2 10.4 12.6 C9.3 10.1 8.9 7.3 10.2 5.2Z" fill="#141414"/><path d="M10.4 12.6 C11.6 15.2 12 18.2 11.2 21.6 L9.4 21.6 C10 18.2 10.1 15.2 10.4 12.6Z" fill="#F7F3E9" opacity=".92"/><path d="M8.6 6.6 C8.2 3.6 10.2 1.8 13.2 2 C16 2.2 17.4 4.2 16.8 6.5 C14.2 5.3 11.2 5.4 8.6 6.6Z" fill="#C0272D"/><circle cx="14" cy="9.6" r="1.15" fill="#F7F3E9"/><circle cx="14" cy="9.6" r=".55" fill="#141414"/></g></svg>');
+const FAVICON_JAWA = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#F3E9D2"/><g transform="translate(8,8)"><g fill="none" stroke="#6B4226" stroke-width="2.4"><ellipse cx="24" cy="14.5" rx="8" ry="11"/><ellipse cx="24" cy="33.5" rx="8" ry="11"/><ellipse cx="14.5" cy="24" rx="11" ry="8"/><ellipse cx="33.5" cy="24" rx="11" ry="8"/></g><circle cx="24" cy="24" r="2.8" fill="#C9A227"/></g></svg>');
+const FAVICONS = { 'natal': FAVICON_NATAL, 'tahunbaru': FAVICON_TAHUNBARU, 'minang': FAVICON_MINANG, 'dayak': FAVICON_DAYAK, 'jawa': FAVICON_JAWA };
+const THEME_NAMES = ['terang', 'gelap', 'natal', 'tahunbaru', 'minang', 'dayak', 'jawa'];
 const THEME_BANNERS = {
   'natal': '<b>Selamat Hari Natal</b> — damai dan sukacita menyertai Anda dan keluarga.',
-  'tahunbaru': '<b>Selamat Tahun Baru</b> — semoga sehat dan bahagia di tahun yang baru.',
-  'minang': '<b>Selamat datang</b> — salam sejahtera, dunsanak. Katalog tampil dengan nuansa Minangkabau untuk Anda.',
-  'dayak': '<b>Selamat datang</b> — salam sehat dari Bumi Kalimantan Timur. Katalog tampil dengan nuansa Dayak untuk Anda.'
+  'tahunbaru': '<b>Selamat Tahun Baru!</b> Semoga tahun ini membawa kesehatan untuk Anda dan keluarga.',
+  'minang': '<b>Salamaik datang, Dunsanak!</b> Salam sehat dari kami untuk keluarga di rumah.',
+  'dayak': '<b>Selamat betego\'!</b> Salam sehat dari Bumi Kalimantan Timur.',
+  'jawa': '<b>Sugeng rawuh!</b> Mugi tansah pinaringan sehat.'
 };
 const SKIN_MIGRATE = { 'natal': 'natal', 'tahun-baru': 'tahunbaru', 'minangkabau': 'minang', 'dayak': 'dayak' };
 function resolveTheme() {
@@ -878,7 +886,7 @@ function applyTheme(name, save) {
   const mt = document.querySelector('meta[name=theme-color]');
   if (mt) mt.content = THEME_META[name];
   const fav = document.getElementById('faviconLink');
-  if (fav) fav.href = name === 'natal' ? FAVICON_NATAL : FAVICON_DEFAULT;
+  if (fav) fav.href = FAVICONS[name] || FAVICON_DEFAULT;
   if (save !== false) { try { localStorage.setItem('hm_theme2', name); } catch (e) {} }
   renderThemeUI();
 }
