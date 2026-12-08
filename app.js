@@ -809,50 +809,72 @@ function routeFromHash() {
   showPage(page);
 }
 
-/* ---------- Tema (seperti live: hm_theme) ---------- */
-function setTheme(dark) {
-  document.documentElement.classList.toggle('dark', dark);
-  try { localStorage.setItem('hm_theme', dark ? 'dark' : 'light'); } catch (e) {}
-  const mt = document.querySelector('meta[name=theme-color]');
-  if (mt) mt.content = dark ? '#0b1511' : '#f4f9f6';
-}
-function toggleTheme() {
-  setTheme(!document.documentElement.classList.contains('dark'));
-}
-
-/* ---------- Tema musiman & budaya (hm_skin, dipilih pengunjung) ----------
-   Lapisan visual murni: diterapkan lewat atribut data-skin pada <html> dan
-   variabel CSS. Tidak menyentuh fungsi/logika/endpoint apa pun. */
-const SKINS = {
-  'natal': { banner: '<b>Selamat Hari Natal</b> — damai dan sukacita menyertai Anda dan keluarga.' },
-  'tahun-baru': { banner: '<b>Selamat Tahun Baru</b> — semoga sehat dan bahagia di tahun yang baru.' },
-  'minangkabau': { banner: '<b>Selamat datang</b> — salam sejahtera, dunsanak. Katalog tampil dengan nuansa Minangkabau untuk Anda.' },
-  'dayak': { banner: '<b>Selamat datang</b> — salam sehat dari Bumi Kalimantan Timur. Katalog tampil dengan nuansa Dayak untuk Anda.' }
+/* ---------- Tema tampilan — SATU pemilih (data-theme) ----------
+   Keputusan pengguna: mode terang/gelap dan tema musiman/budaya disatukan menjadi
+   tema-tema mandiri yang setara: terang | gelap | natal | tahunbaru | minang | dayak.
+   Diterapkan lewat atribut data-theme pada <html>; setiap tema punya palet CSS penuh.
+   Pilihan tersimpan di localStorage 'hm_theme2'. Migrasi dari kunci lama:
+   hm_skin (natal/tahun-baru/minangkabau/dayak) menang atas hm_theme (dark/light);
+   tanpa kunci apa pun mengikuti prefers-color-scheme. Logika migrasi yang sama
+   juga berjalan di skrip head index.html agar tema terpasang sebelum render. */
+const THEME_META = {
+  'terang': '#f4f9f6', 'gelap': '#0b1511', 'natal': '#fdf8f1',
+  'tahunbaru': '#17102b', 'minang': '#faf3e3', 'dayak': '#fdf6ea'
 };
-function currentSkin() { return document.documentElement.getAttribute('data-skin') || 'standar'; }
-function renderSkin() {
-  const sk = currentSkin();
-  document.querySelectorAll('[data-skin-opt]').forEach(b => {
-    const on = b.dataset.skinOpt === sk;
+const THEME_NAMES = ['terang', 'gelap', 'natal', 'tahunbaru', 'minang', 'dayak'];
+const THEME_BANNERS = {
+  'natal': '<b>Selamat Hari Natal</b> — damai dan sukacita menyertai Anda dan keluarga.',
+  'tahunbaru': '<b>Selamat Tahun Baru</b> — semoga sehat dan bahagia di tahun yang baru.',
+  'minang': '<b>Selamat datang</b> — salam sejahtera, dunsanak. Katalog tampil dengan nuansa Minangkabau untuk Anda.',
+  'dayak': '<b>Selamat datang</b> — salam sehat dari Bumi Kalimantan Timur. Katalog tampil dengan nuansa Dayak untuk Anda.'
+};
+const SKIN_MIGRATE = { 'natal': 'natal', 'tahun-baru': 'tahunbaru', 'minangkabau': 'minang', 'dayak': 'dayak' };
+function resolveTheme() {
+  let v = null;
+  try {
+    v = localStorage.getItem('hm_theme2');
+    if (!v) {
+      const sk = localStorage.getItem('hm_skin');
+      if (sk && SKIN_MIGRATE[sk]) v = SKIN_MIGRATE[sk];
+      else if (localStorage.getItem('hm_theme') === 'dark') v = 'gelap';
+      else if (!localStorage.getItem('hm_theme') && matchMedia('(prefers-color-scheme: dark)').matches) v = 'gelap';
+      else v = 'terang';
+      localStorage.setItem('hm_theme2', v);
+    }
+  } catch (e) {}
+  return THEME_NAMES.includes(v) ? v : 'terang';
+}
+function currentTheme() { return document.documentElement.getAttribute('data-theme') || 'terang'; }
+function renderThemeUI() {
+  const t = currentTheme();
+  document.querySelectorAll('[data-theme-opt]').forEach(b => {
+    const on = b.dataset.themeOpt === t;
     b.classList.toggle('on', on);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
   });
   const bn = $('skinBanner');
   if (bn) {
     let dismissed = '';
-    try { dismissed = localStorage.getItem('hm_skin_banner') || ''; } catch (e) {}
-    if (SKINS[sk] && dismissed !== sk) {
-      $('skinBannerText').innerHTML = SKINS[sk].banner;
+    try { dismissed = localStorage.getItem('hm_theme_banner') || ''; } catch (e) {}
+    if (!dismissed) {
+      try {
+        const old = localStorage.getItem('hm_skin_banner');
+        if (old && SKIN_MIGRATE[old]) { dismissed = SKIN_MIGRATE[old]; localStorage.setItem('hm_theme_banner', dismissed); }
+      } catch (e) {}
+    }
+    if (THEME_BANNERS[t] && dismissed !== t) {
+      $('skinBannerText').innerHTML = THEME_BANNERS[t];
       bn.hidden = false;
     } else bn.hidden = true;
   }
 }
-function setSkin(name) {
-  if (name !== 'standar' && !SKINS[name]) name = 'standar';
-  if (name === 'standar') document.documentElement.removeAttribute('data-skin');
-  else document.documentElement.setAttribute('data-skin', name);
-  try { localStorage.setItem('hm_skin', name); } catch (e) {}
-  renderSkin();
+function applyTheme(name, save) {
+  if (!THEME_NAMES.includes(name)) name = 'terang';
+  document.documentElement.setAttribute('data-theme', name);
+  const mt = document.querySelector('meta[name=theme-color]');
+  if (mt) mt.content = THEME_META[name];
+  if (save !== false) { try { localStorage.setItem('hm_theme2', name); } catch (e) {} }
+  renderThemeUI();
 }
 
 /* ---------- Notifikasi (getNotifs + izin browser, seperti live) ---------- */
@@ -1195,28 +1217,19 @@ function drawStats() {
 
 /* ---------- Inisialisasi ---------- */
 document.addEventListener('DOMContentLoaded', () => {
-  /* tema awal (seperti live) */
-  try {
-    const t = localStorage.getItem('hm_theme');
-    if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) setTheme(true);
-  } catch (e) {}
-  /* Tombol tema diikat PALING AWAL dan dijaga null: kegagalan binding lain
-     di bawah tidak boleh mematikan alih mode gelap/terang. */
-  const themeBtnEarly = $('themeBtn');
-  if (themeBtnEarly) themeBtnEarly.addEventListener('click', toggleTheme);
-  const themeToggleEarly = $('themeToggle');
-  if (themeToggleEarly) themeToggleEarly.addEventListener('click', () => { toggleTheme(); closeSheets(); });
-  /* Tema musiman/budaya: tombol header, pilihan di sheet, dan banner ucapan.
-     Diikat awal juga agar tidak ikut mati bila binding lain gagal. */
-  const skinBtnEarly = $('skinBtn');
-  if (skinBtnEarly) skinBtnEarly.addEventListener('click', () => openSheet('sheetTema'));
-  document.querySelectorAll('[data-skin-opt]').forEach(b => b.addEventListener('click', () => { setSkin(b.dataset.skinOpt); closeSheets(); }));
-  const skinBannerCloseEarly = $('skinBannerClose');
-  if (skinBannerCloseEarly) skinBannerCloseEarly.addEventListener('click', () => {
+  /* Tema tampilan (SATU pemilih): resolusi + migrasi kunci lama, lalu ikat tombolnya
+     PALING AWAL dan dijaga null — kegagalan binding lain tidak boleh mematikan tema. */
+  applyTheme(resolveTheme(), false);
+  const temaBtnEarly = $('skinBtn');
+  if (temaBtnEarly) temaBtnEarly.addEventListener('click', () => openSheet('sheetTema'));
+  const temaMenuEarly = $('temaMenuBtn');
+  if (temaMenuEarly) temaMenuEarly.addEventListener('click', () => openSheet('sheetTema'));
+  document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => { applyTheme(b.dataset.themeOpt); closeSheets(); }));
+  const themeBannerCloseEarly = $('skinBannerClose');
+  if (themeBannerCloseEarly) themeBannerCloseEarly.addEventListener('click', () => {
     $('skinBanner').hidden = true;
-    try { localStorage.setItem('hm_skin_banner', currentSkin()); } catch (e) {}
+    try { localStorage.setItem('hm_theme_banner', currentTheme()); } catch (e) {}
   });
-  renderSkin();
   /* banner demo */
   if (localStorage.getItem('demo_banner_closed')) $('demoBanner').classList.add('hide');
   $('demoBannerClose').addEventListener('click', () => { $('demoBanner').classList.add('hide'); try { localStorage.setItem('demo_banner_closed', '1'); } catch (e) {} });
