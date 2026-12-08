@@ -820,6 +820,41 @@ function toggleTheme() {
   setTheme(!document.documentElement.classList.contains('dark'));
 }
 
+/* ---------- Tema musiman & budaya (hm_skin, dipilih pengunjung) ----------
+   Lapisan visual murni: diterapkan lewat atribut data-skin pada <html> dan
+   variabel CSS. Tidak menyentuh fungsi/logika/endpoint apa pun. */
+const SKINS = {
+  'natal': { banner: '<b>Selamat Hari Natal</b> — damai dan sukacita menyertai Anda dan keluarga.' },
+  'tahun-baru': { banner: '<b>Selamat Tahun Baru</b> — semoga sehat dan bahagia di tahun yang baru.' },
+  'minangkabau': { banner: '<b>Selamat datang</b> — salam sejahtera, dunsanak. Katalog tampil dengan nuansa Minangkabau untuk Anda.' },
+  'dayak': { banner: '<b>Selamat datang</b> — salam sehat dari Bumi Kalimantan Timur. Katalog tampil dengan nuansa Dayak untuk Anda.' }
+};
+function currentSkin() { return document.documentElement.getAttribute('data-skin') || 'standar'; }
+function renderSkin() {
+  const sk = currentSkin();
+  document.querySelectorAll('[data-skin-opt]').forEach(b => {
+    const on = b.dataset.skinOpt === sk;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  const bn = $('skinBanner');
+  if (bn) {
+    let dismissed = '';
+    try { dismissed = localStorage.getItem('hm_skin_banner') || ''; } catch (e) {}
+    if (SKINS[sk] && dismissed !== sk) {
+      $('skinBannerText').innerHTML = SKINS[sk].banner;
+      bn.hidden = false;
+    } else bn.hidden = true;
+  }
+}
+function setSkin(name) {
+  if (name !== 'standar' && !SKINS[name]) name = 'standar';
+  if (name === 'standar') document.documentElement.removeAttribute('data-skin');
+  else document.documentElement.setAttribute('data-skin', name);
+  try { localStorage.setItem('hm_skin', name); } catch (e) {}
+  renderSkin();
+}
+
 /* ---------- Notifikasi (getNotifs + izin browser, seperti live) ---------- */
 function nRender() {
   const box = $('notifList'); if (!box) return;
@@ -1171,6 +1206,17 @@ document.addEventListener('DOMContentLoaded', () => {
   if (themeBtnEarly) themeBtnEarly.addEventListener('click', toggleTheme);
   const themeToggleEarly = $('themeToggle');
   if (themeToggleEarly) themeToggleEarly.addEventListener('click', () => { toggleTheme(); closeSheets(); });
+  /* Tema musiman/budaya: tombol header, pilihan di sheet, dan banner ucapan.
+     Diikat awal juga agar tidak ikut mati bila binding lain gagal. */
+  const skinBtnEarly = $('skinBtn');
+  if (skinBtnEarly) skinBtnEarly.addEventListener('click', () => openSheet('sheetTema'));
+  document.querySelectorAll('[data-skin-opt]').forEach(b => b.addEventListener('click', () => { setSkin(b.dataset.skinOpt); closeSheets(); }));
+  const skinBannerCloseEarly = $('skinBannerClose');
+  if (skinBannerCloseEarly) skinBannerCloseEarly.addEventListener('click', () => {
+    $('skinBanner').hidden = true;
+    try { localStorage.setItem('hm_skin_banner', currentSkin()); } catch (e) {}
+  });
+  renderSkin();
   /* banner demo */
   if (localStorage.getItem('demo_banner_closed')) $('demoBanner').classList.add('hide');
   $('demoBannerClose').addEventListener('click', () => { $('demoBanner').classList.add('hide'); try { localStorage.setItem('demo_banner_closed', '1'); } catch (e) {} });
