@@ -819,7 +819,7 @@ function routeFromHash() {
    juga berjalan di skrip head index.html agar tema terpasang sebelum render. */
 const THEME_META = {
   'terang': '#f4f9f6', 'gelap': '#0b1511', 'natal': '#c1271b',
-  'tahunbaru': '#1b1035', 'minang': '#faf3e3', 'dayak': '#fdf6ea', 'jawa': '#f3e9d2'
+  'tahunbaru': '#1b1035', 'minang': '#d92323', 'dayak': '#fdf6ea', 'jawa': '#f3e9d2'
 };
 /* Favicon khusus tema Natal (pohon Natal, data-URI SVG) — dipasang saat tema
    Natal aktif dan dikembalikan ke ikon asal (icon-192.png) di tema lain. */
