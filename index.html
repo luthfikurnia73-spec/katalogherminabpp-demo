@@ -1011,6 +1011,107 @@ html{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:99px;border:3px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-track{background:transparent}
+/* ===== hm-v20: desain TERKUNCI — perbaikan bug visual kecil + sedikit efek + transisi =====
+   Standar perangkat HP RAM 2GB. Identitas Fluent hm-v19 tidak diubah. */
+:root{--bar-acrylic:rgba(244,248,245,.92)}
+html[data-theme='gelap']{--bar-acrylic:rgba(34,38,36,.92)}
+button,a,summary{touch-action:manipulation}
+/* BUG kolom pencarian: bayangan inset ganda + aturan fokus bertumpuk membuat tepi
+   tidak smooth; di gelap input ikut latar generik membentuk kotak di dalam bilah.
+   Kini permukaan datar menyatu, fokus = garis aksen + cincin lembut mengikuti radius. */
+.searchbar{box-shadow:none;transition:border-color var(--dur-ui) var(--ease-out),box-shadow var(--dur-ui) var(--ease-out)}
+.searchbar input,html[data-theme='gelap'] .searchbar input{background:transparent;border:none;box-shadow:none}
+.searchbar:hover{border-color:var(--accent)}
+.searchbar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.searchbar input::-webkit-search-cancel-button{cursor:pointer;opacity:.55}
+.field select{padding-right:32px}
+.field textarea{line-height:1.5}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+/* BUG garis ganda pemberitahuan (border-bottom lama + border-top baru bertumpuk) */
+.notif-item{border-bottom:none}
+/* Sisa permukaan tema lama yang tidak selaras Fluent gelap */
+html[data-theme='gelap'] .masked{background:var(--surface-2)}
+html[data-theme='gelap'] table.admin{background:var(--surface)}
+.staff-opt{background:var(--surface-2)}
+.wa-card .staff-opt{background:rgba(6,32,20,.62)}
+html[data-theme='gelap'] .staff-opt{background:rgba(255,255,255,.06)}
+.wa-card .staff-opt,html[data-theme='gelap'] .wa-card .staff-opt{background:rgba(6,32,20,.62)}
+/* Cincin lencana bel mengikuti warna bilah (bukan putih pekat di gelap) */
+.bell-n{border-color:var(--tabbar-bg)}
+/* Header HP: tinggi tombol tema = tombol ikon (42 vs 40 sebelumnya tidak sejajar) */
+@media(max-width:480px){.skin-btn{height:40px}}
+/* Cincin fokus chip tidak terpotong tepi atas wadah gulir */
+.chips,.admin-tabs{padding-top:6px}
+.doc-card .daylist li,#sheetDokter .daylist li{border-radius:8px}
+.toast{border:1px solid transparent}
+html[data-theme='gelap'] .toast{border-color:rgba(255,255,255,.14)}
+.sheet{max-height:88dvh}
+@media(min-width:1024px){.sheet{max-height:92dvh}}
+/* Transisi kecil yang sebelumnya lompat */
+.car-dots span{transition:width var(--dur-panel) var(--ease-out),background var(--dur-panel) var(--ease-out)}
+.chip{transition:transform var(--dur-press) var(--ease-press),background var(--dur-ui) var(--ease-out),color var(--dur-ui) var(--ease-out),border-color var(--dur-ui) var(--ease-out),box-shadow var(--dur-ui) var(--ease-out)}
+.chip.on{box-shadow:0 2px 8px rgba(10,122,75,.25)}
+.skin-opt{transition:transform var(--dur-press) var(--ease-press),background var(--dur-ui) var(--ease-out),border-color var(--dur-ui) var(--ease-out)}
+.skin-opt .skin-check{transition:opacity var(--dur-ui) var(--ease-out),transform var(--dur-ui) var(--ease-out);transform:scale(.7)}
+.skin-opt.on .skin-check{transform:scale(1)}
+.menu-list button{transition:background var(--dur-ui) var(--ease-out)}
+/* FAQ membuka halus (progresif; peramban lama tetap buka-tutup biasa) */
+@supports selector(::details-content){
+  html{interpolate-size:allow-keywords}
+  details.faq::details-content{height:0;overflow:hidden;transition:height var(--dur-panel) var(--ease-out),content-visibility var(--dur-panel) allow-discrete}
+  details.faq[open]::details-content{height:auto}
+}
+/* Sedikit efek: acrylic TERBATAS hanya bilah tetap tipis (header + tab bar).
+   Opasitas .92 menjaga kontras teks di atas konten apa pun yang lewat di bawahnya;
+   tanpa dukungan / reduced-transparency kembali solid persis hm-v19. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header.topbar,nav.tabbar{background:var(--bar-acrylic);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+}
+@media (prefers-reduced-transparency:reduce){
+  header.topbar,nav.tabbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--tabbar-bg)}
+}
+/* Indikator tab aktif bergeser (dibuat JS; tanpa JS tampilan lama tetap jalan) */
+nav.tabbar .tab-ind{position:absolute;left:0;top:6px;width:0;height:54px;border-radius:10px;background:var(--tabon-bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);opacity:0;pointer-events:none;transition:transform .34s var(--ease-out),opacity var(--dur-ui) var(--ease-out)}
+nav.tabbar .tab-ind::before{content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);width:24px;height:3px;border-radius:99px;background:var(--accent)}
+nav.tabbar.hm-ind button{z-index:1}
+nav.tabbar.hm-ind button.on{background:transparent;box-shadow:none}
+nav.tabbar.hm-ind button.on::before{display:none}
+nav.tabbar button svg{transition:transform var(--dur-panel) var(--ease-out)}
+nav.tabbar button.on svg{transform:translateY(-1px) scale(1.07)}
+nav.tabbar button:active svg{transform:scale(.94)}
+/* Transisi antar-halaman: masuk halus, konten tampil segera (animasi tidak menahan) */
+@keyframes pageIn{from{opacity:0;transform:translateY(10px) scale(.998)}to{opacity:1;transform:none}}
+.page.active{animation-duration:.28s}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.page.hm-enter .quick button,.page.hm-enter .promo-grid .promo,.page.hm-enter #docList .doc-card,.page.hm-enter #mcuGrid>.card,.page.hm-enter #pkgGrid>.card,.page.hm-enter .pop-grid>.card{animation:cardIn .34s var(--ease-out) both}
+.page.hm-enter .quick button:nth-child(2),.page.hm-enter .promo-grid .promo:nth-child(2),.page.hm-enter #docList .doc-card:nth-child(2),.page.hm-enter #mcuGrid>.card:nth-child(2),.page.hm-enter #pkgGrid>.card:nth-child(2),.page.hm-enter .pop-grid>.card:nth-child(2){animation-delay:.03s}
+.page.hm-enter .quick button:nth-child(3),.page.hm-enter .promo-grid .promo:nth-child(3),.page.hm-enter #docList .doc-card:nth-child(3),.page.hm-enter #mcuGrid>.card:nth-child(3),.page.hm-enter #pkgGrid>.card:nth-child(3),.page.hm-enter .pop-grid>.card:nth-child(3){animation-delay:.06s}
+.page.hm-enter .quick button:nth-child(4),.page.hm-enter .promo-grid .promo:nth-child(4),.page.hm-enter #docList .doc-card:nth-child(4),.page.hm-enter #mcuGrid>.card:nth-child(4),.page.hm-enter #pkgGrid>.card:nth-child(4),.page.hm-enter .pop-grid>.card:nth-child(4){animation-delay:.09s}
+.page.hm-enter #docList .doc-card:nth-child(5),.page.hm-enter #mcuGrid>.card:nth-child(5),.page.hm-enter #pkgGrid>.card:nth-child(5),.page.hm-enter .pop-grid>.card:nth-child(5){animation-delay:.12s}
+.page.hm-enter #docList .doc-card:nth-child(6),.page.hm-enter #mcuGrid>.card:nth-child(6),.page.hm-enter #pkgGrid>.card:nth-child(6),.page.hm-enter .pop-grid>.card:nth-child(6){animation-delay:.15s}
+/* Sheet/modal: masuk sedikit membesar dari bawah, tetap dua arah */
+.sheet{transform:translate(-50%,48px) scale(.985);transform-origin:50% 100%}
+.sheet.show{transform:translate(-50%,0) scale(1)}
+.notif-panel.show{transform-origin:50% 0}
+/* Ganti tema lembut: View Transition bila ada; fallback transisi warna permukaan */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:cubic-bezier(.1,.9,.2,1)}
+html.hm-switching body,html.hm-switching header.topbar,html.hm-switching nav.tabbar,html.hm-switching .card,html.hm-switching .panel-card,html.hm-switching details.faq,html.hm-switching .quick button,html.hm-switching .chip,html.hm-switching .icon-btn,html.hm-switching .skin-btn,html.hm-switching .util button,html.hm-switching .util a,html.hm-switching .searchbar,html.hm-switching .field input,html.hm-switching .field select,html.hm-switching .field textarea,html.hm-switching .menu-list button,html.hm-switching .skin-opt,html.hm-switching .notif-panel,html.hm-switching .tbl-wrap,html.hm-switching .staff-opt,html.hm-switching .stat-box,html.hm-switching .chart-wrap{transition:background-color .32s ease,border-color .32s ease,color .32s ease}
+html.hm-switching nav.tabbar button{transition:transform var(--dur-press) var(--ease-press),background-color .32s ease,color .32s ease}
+html.hm-switching .sheet{transition:transform var(--dur-sheet) var(--ease-out),opacity var(--dur-panel) var(--ease-out),visibility 0s var(--dur-sheet),background-color .32s ease}
+html.hm-switching .sheet.show{transition:transform var(--dur-sheet) var(--ease-out),opacity var(--dur-panel) var(--ease-out),visibility 0s,background-color .32s ease}
+/* Hover desktop sedikit terangkat (pointer halus saja) */
+@media(hover:hover) and (pointer:fine){
+  .quick button:hover{transform:translateY(-2px)}
+  .card:hover,.panel-card:hover{box-shadow:0 2px 4px rgba(23,51,38,.06),0 10px 24px rgba(23,51,38,.10),var(--edge)}
+  html[data-theme='gelap'] .card:hover,html[data-theme='gelap'] .panel-card:hover{box-shadow:0 2px 4px rgba(0,0,0,.34),0 10px 24px rgba(0,0,0,.40),var(--edge)}
+  .searchbar:hover{box-shadow:0 2px 10px rgba(23,51,38,.06)}
+  .searchbar:focus-within{box-shadow:0 0 0 3px var(--accent-soft)}
+}
+@media (prefers-reduced-motion: reduce){
+  .page.hm-enter .quick button,.page.hm-enter .promo-grid .promo,.page.hm-enter #docList .doc-card,.page.hm-enter #mcuGrid>.card,.page.hm-enter #pkgGrid>.card,.page.hm-enter .pop-grid>.card{animation:none!important}
+  nav.tabbar .tab-ind{transition:none!important}
+  details.faq::details-content{transition:none!important}
+}
 </style>
   </head>
   <body>

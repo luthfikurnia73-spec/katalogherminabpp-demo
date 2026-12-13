@@ -840,8 +840,45 @@ function go(page, anchor) {
   if (location.hash !== target) { history.pushState(null, '', target); }
   showPage(page, anchor);
 }
+/* Indikator tab aktif yang bergeser mulus (hm-v20). Tanpa JS / tanpa tab aktif
+   (halaman admin) indikator disembunyikan dan tampilan lama tetap berlaku. */
+let TAB_IND = null, CUR_PAGE = null;
+function moveTabInd(animate) {
+  const nav = document.querySelector('nav.tabbar');
+  if (!nav) return;
+  if (!TAB_IND) {
+    TAB_IND = document.createElement('span');
+    TAB_IND.className = 'tab-ind';
+    TAB_IND.setAttribute('aria-hidden', 'true');
+    nav.insertBefore(TAB_IND, nav.firstChild);
+    nav.classList.add('hm-ind');
+  }
+  const on = nav.querySelector('button.on');
+  if (!on) { TAB_IND.style.opacity = '0'; return; }
+  if (!animate) TAB_IND.style.transition = 'none';
+  TAB_IND.style.width = on.offsetWidth + 'px';
+  TAB_IND.style.height = on.offsetHeight + 'px';
+  TAB_IND.style.top = on.offsetTop + 'px';
+  TAB_IND.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+  TAB_IND.style.opacity = '1';
+  if (!animate) requestAnimationFrame(() => { TAB_IND.style.transition = ''; });
+}
+window.addEventListener('resize', () => moveTabInd(false), { passive: true });
+window.addEventListener('orientationchange', () => setTimeout(() => moveTabInd(false), 60), { passive: true });
 function showPage(page, anchor) {
+  const changed = CUR_PAGE !== page;
+  CUR_PAGE = page;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+  if (changed && !REDUCED_MOTION()) {
+    const pg = $('page-' + page);
+    if (pg) {
+      pg.classList.remove('hm-enter');
+      void pg.offsetWidth; /* mulai ulang animasi masuk bertahap */
+      pg.classList.add('hm-enter');
+      clearTimeout(pg._enterH);
+      pg._enterH = setTimeout(() => pg.classList.remove('hm-enter'), 700);
+    }
+  }
   document.querySelectorAll('[data-go]').forEach(b => {
     if (b.closest('.tabbar')) {
       const on = b.dataset.go === page && !b.dataset.anchor;
@@ -849,6 +886,7 @@ function showPage(page, anchor) {
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
   });
+  moveTabInd(!!TAB_IND); /* pertama kali tampil tanpa geser, sesudahnya meluncur */
   closeSheets();
   closeNotif();
   /* Fokus tidak boleh tertinggal di halaman yang baru disembunyikan */
@@ -912,14 +950,25 @@ function renderThemeUI() {
 function applyTheme(name, save) {
   if (!THEME_NAMES.includes(name)) name = 'terang';
   const switching = save !== false && currentTheme() !== name;
-  if (switching) document.documentElement.classList.add('hm-switching');
-  document.documentElement.setAttribute('data-theme', name);
-  const mt = document.querySelector('meta[name=theme-color]');
-  if (mt) mt.content = THEME_META[name];
-  if (save !== false) { try { localStorage.setItem('hm_theme2', name); } catch (e) {} }
-  renderThemeUI();
-  if (switching) requestAnimationFrame(() => requestAnimationFrame(() =>
-    document.documentElement.classList.remove('hm-switching')));
+  const reduced = typeof REDUCED_MOTION === 'function' && REDUCED_MOTION();
+  const doApply = () => {
+    document.documentElement.setAttribute('data-theme', name);
+    const mt = document.querySelector('meta[name=theme-color]');
+    if (mt) mt.content = THEME_META[name];
+    if (save !== false) { try { localStorage.setItem('hm_theme2', name); } catch (e) {} }
+    renderThemeUI();
+  };
+  if (!switching || reduced) { doApply(); return; }
+  /* Ganti tema lembut (hm-v20): View Transition crossfade bila tersedia;
+     fallback transisi warna permukaan lewat kelas hm-switching. */
+  if (document.startViewTransition) {
+    try { document.startViewTransition(doApply); return; } catch (e) { /* lanjut fallback */ }
+  }
+  document.documentElement.classList.add('hm-switching');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    doApply();
+    setTimeout(() => document.documentElement.classList.remove('hm-switching'), 380);
+  }));
 }
 
 /* ---------- Notifikasi (getNotifs + izin browser, seperti live) ---------- */
