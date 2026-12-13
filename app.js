@@ -880,7 +880,7 @@ function routeFromHash() {
    Migrasi nilai lama: natal/minang/dayak/jawa -> terang, tahunbaru -> gelap;
    kunci lama hm_skin/hm_theme dipetakan sama; tanpa kunci mengikuti
    prefers-color-scheme. Logika yang sama berjalan di skrip head index.html. */
-const THEME_META = { 'terang': '#f3f6f4', 'gelap': '#202020' };
+const THEME_META = { 'terang': '#f4f8f5', 'gelap': '#222624' };
 const THEME_NAMES = ['terang', 'gelap'];
 const THEME_MIGRATE = { 'natal': 'terang', 'minang': 'terang', 'dayak': 'terang', 'jawa': 'terang', 'tahunbaru': 'gelap' };
 const SKIN_MIGRATE = { 'natal': 'terang', 'tahun-baru': 'gelap', 'minangkabau': 'terang', 'dayak': 'terang' };
