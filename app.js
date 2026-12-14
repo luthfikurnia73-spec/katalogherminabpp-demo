@@ -30,7 +30,7 @@ const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const S = {
   promos: [], mcu: [], packages: [], contacts: [],
   set: Object.assign({}, DEFAULT_SET), groups: [],
-  mcuCat: '', pkgCat: '', payer: '', tanggal: '', docLimit: 24, slide: 0, timer: null, hlCat: '',
+  mcuCat: '', pkgCat: '', payer: '', tanggal: '', docLimit: 24,
   token: sessionStorage.getItem('hm_token') || '',
   admin: (() => { try { return JSON.parse(sessionStorage.getItem('hm_admin') || 'null'); } catch (e) { return null; } })()
 };
@@ -126,7 +126,7 @@ function posterPaketHtml_(paket) {
   /* src awal piksel transparan: file poster di repo berisi teks base64
      (bukan biner JPEG), jadi gambar asli dipasang loader di bawah
      sebagai Blob URL. Kotak 4:5 tetap ter-reserve, tanpa ikon rusak. */
-  return `<button type="button" class="poster-paket" data-poster="${esc(paket.poster)}" data-poster-alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" aria-label="Lihat poster ${esc(paket.name)} ukuran besar"><img src="${POSTER_TRANSPARAN_}" alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" width="900" height="1125" decoding="async" /></button>`;
+  return `<button type="button" class="poster-paket" data-poster="${esc(paket.poster)}" data-poster-alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" aria-label="Lihat poster ${esc(paket.name)} ukuran besar"><img src="${POSTER_TRANSPARAN_}" alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" width="640" height="800" decoding="async" /></button>`;
 }
 /* ---------- Loader poster: fetch teks base64 -> Blob URL ----------
    File poster-*.jpg di repo tersimpan sebagai string base64, bukan
@@ -427,12 +427,12 @@ async function loadAll(silent) {
   }
 }
 function renderAll() {
-  applySettings(); renderCarousel(); renderPromoGrid(); renderMcuChips(); renderMcu();
+  applySettings(); renderMcuChips(); renderMcu();
   renderPkgChips(); renderPkgs(); renderPayer(); fillSpecs(); renderDoctors(); renderPopDocs(); fillTele(); fillAmb(); renderKonsul();
   openFromHash();
 }
 
-/* ---------- Carousel & promo ---------- */
+/* ---------- Promo aktif (rekomendasi) ---------- */
 function activePromos() {
   const today = new Date().toISOString().slice(0, 10);
   return S.promos.filter(p => String(p.isActive) !== 'false' && p.isActive !== false &&
@@ -624,166 +624,7 @@ function tutupShareFallback_() {
   SHARE_RETURN_ = null;
 }
 
-/* ---------- Highlight terpadu: semua paket + promo aktif ---------- */
-function highlightItems_() {
-  const paket = S.packages.map((p, i) => ({
-    kind: 'pkg', idx: i, item: p, title: p.name,
-    category: p.category || 'Paket Layanan', desc: p.description || '', poster: !!p.poster
-  }));
-  const namaPaket = new Set(paket.map(h => namaNorm_(h.title)));
-  const promo = activePromos()
-    .filter(p => !namaPaket.has(namaNorm_(p.title)))
-    .map(p => ({
-      kind: 'promo', idx: S.promos.indexOf(p), item: p, title: p.title,
-      category: p.category || 'Promo', desc: p.description || '', poster: false
-    }));
-  /* Berposter dulu, lalu tanpa poster, lalu promo; urutan asli
-     dipertahankan di dalam tiap kelompok. Tidak ada paket tertinggal. */
-  return paket.filter(h => h.poster).concat(paket.filter(h => !h.poster), promo);
-}
-function highlightTampil_() {
-  const semua = highlightItems_();
-  if (S.hlCat && !semua.some(h => h.category === S.hlCat)) S.hlCat = '';
-  return semua.filter(h => !S.hlCat || h.category === S.hlCat);
-}
-function hargaHighlight_(h) {
-  if (h.kind === 'pkg') return pkgPrice(h.item) ? 'Mulai ' + rp(pkgPrice(h.item)) : 'Lihat rincian';
-  return h.item.price ? rp(h.item.price) : (h.item.discountDetails || 'Lihat rincian');
-}
-const ubinHighlightHtml_ = h =>
-  `<div class="hl-tile" aria-hidden="true"><span>${esc(initials(h.title))}</span></div>`;
-const mediaHighlightHtml_ = h => h.poster ? posterPaketHtml_(h.item) : ubinHighlightHtml_(h);
-let CAR_SWIPE_AT_ = 0;
-function ikatCarouselNav_() {
-  const car = $('carousel');
-  if (!car || car.dataset.navTerikat) return;
-  car.dataset.navTerikat = '1';
-  const prev = $('carPrev'), next = $('carNext');
-  if (prev) prev.addEventListener('click', () => { goSlide(S.slide - 1); restartTimer(); });
-  if (next) next.addEventListener('click', () => { goSlide(S.slide + 1); restartTimer(); });
-  let mulai = null;
-  const catatMulai = (x, y) => { mulai = { x, y, t: Date.now() }; };
-  const catatSelesai = (x, y) => {
-    if (!mulai) return;
-    const dx = x - mulai.x, dy = y - mulai.y;
-    mulai = null;
-    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
-      CAR_SWIPE_AT_ = Date.now();
-      goSlide(S.slide + (dx < 0 ? 1 : -1));
-      restartTimer();
-    }
-  };
-  car.addEventListener('pointerdown', e => catatMulai(e.clientX, e.clientY), { passive: true });
-  car.addEventListener('pointerup', e => catatSelesai(e.clientX, e.clientY), { passive: true });
-  car.addEventListener('pointercancel', () => { mulai = null; }, { passive: true });
-  /* Sentuh untuk peramban tanpa PointerEvent; dedupe dgn pointer di atas. */
-  car.addEventListener('touchstart', e => {
-    if (window.PointerEvent) return;
-    const t = e.changedTouches && e.changedTouches[0];
-    if (t) catatMulai(t.clientX, t.clientY);
-  }, { passive: true });
-  car.addEventListener('touchend', e => {
-    if (window.PointerEvent) return;
-    const t = e.changedTouches && e.changedTouches[0];
-    if (t) catatSelesai(t.clientX, t.clientY);
-  }, { passive: true });
-  /* Klik sisa sesudah swipe (termasuk poster) tidak boleh membuka apa pun. */
-  car.addEventListener('click', e => {
-    if (Date.now() - CAR_SWIPE_AT_ < 350) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
-}
-function renderCarousel() {
-  const list = highlightTampil_();
-  const track = $('carTrack'), dots = $('carDots');
-  if (!track) return;
-  track.innerHTML = list.map((h, i) => `
-    <div class="slide hl-slide" data-slide="${i}" style="background:linear-gradient(135deg,#0b7a4a,#065c38)">
-      <div class="hl-slide-media">${mediaHighlightHtml_(h)}</div>
-      <div class="hl-slide-body">
-        <small>${esc(istilahTampil_(h.category))}</small>
-        <h2><button type="button" class="hl-title-btn" data-hl-detail="${h.kind}:${h.idx}">${esc(istilahTampil_(h.title))}</button></h2>
-        <p>${esc(istilahTampil_(h.desc))}</p>
-        <div class="price">${esc(hargaHighlight_(h))}</div>
-        <div class="hl-slide-actions">
-          <button type="button" class="hl-detail-btn" data-hl-detail="${h.kind}:${h.idx}" aria-label="Lihat detail ${esc(labelShareItem_(h.kind, h.item))}">Detail</button>
-          ${shareBtnHtml_(h.kind, h.idx, labelShareItem_(h.kind, h.item), true)}
-        </div>
-      </div>
-    </div>`).join('');
-  if (dots) {
-    /* Dots disembunyikan bila item banyak agar tidak overflow; counter tetap. */
-    dots.style.display = list.length > 12 ? 'none' : '';
-    dots.innerHTML = list.length > 12 ? ''
-      : list.map((_, i) => `<span class="${i === S.slide ? 'on' : ''}"></span>`).join('');
-  }
-  $('carCount').textContent = list.length ? (Math.min(S.slide + 1, list.length) + ' / ' + list.length) : '';
-  track.querySelectorAll('[data-hl-detail]').forEach(b => b.addEventListener('click', () => {
-    const [kind, idx] = b.dataset.hlDetail.split(':');
-    showItem(kind, +idx);
-  }));
-  track.querySelectorAll('.slide').forEach((el, i) => {
-    el.addEventListener('click', e => {
-      if (e.target.closest('button,a')) return; /* poster/share/detail punya aksi sendiri */
-      showItem(list[i].kind, list[i].idx);
-    });
-  });
-  ikatPoster_(track);
-  ikatShare_(track);
-  ikatCarouselNav_();
-  goSlide(Math.min(S.slide, Math.max(0, list.length - 1)), true);
-  restartTimer();
-  /* chips kategori dari daftar terpadu */
-  const cats = [...new Set(highlightItems_().map(h => h.category))];
-  $('hlChips').innerHTML = cats.length > 1 ? [''].concat(cats).map(c =>
-    `<button type="button" class="chip ${S.hlCat === c ? 'on' : ''}" data-hl="${esc(c)}" aria-pressed="${S.hlCat === c}">${c === '' ? 'Semua Highlight' : esc(istilahTampil_(c))}</button>`).join('') : '';
-  $('hlChips').querySelectorAll('[data-hl]').forEach(b => b.addEventListener('click', () => { S.hlCat = b.dataset.hl; S.slide = 0; renderCarousel(); }));
-}
-function goSlide(i, skipAnim) {
-  const list = highlightTampil_();
-  if (!list.length) return;
-  S.slide = (i + list.length) % list.length;
-  const track = $('carTrack');
-  track.style.transform = `translateX(-${S.slide * 100}%)`;
-  const dots = $('carDots');
-  if (dots) dots.querySelectorAll('span').forEach((d, j) => d.classList.toggle('on', j === S.slide));
-  $('carCount').textContent = (S.slide + 1) + ' / ' + list.length;
-}
 const REDUCED_MOTION = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-function restartTimer() {
-  clearInterval(S.timer);
-  if (REDUCED_MOTION()) return; /* tanpa gerak otomatis bila pengguna memintanya */
-  S.timer = setInterval(() => { if (!document.hidden) goSlide(S.slide + 1); }, 6000);
-}
-function renderPromoGrid() {
-  const el = $('promoGrid'); if (!el) return;
-  const list = highlightItems_();
-  el.innerHTML = list.length ? list.map(h => `
-    <article class="promo hl-card">
-      ${mediaHighlightHtml_(h)}
-      <div class="hl-card-body">
-        <small>${esc(istilahTampil_(h.category))}</small>
-        <h3>${esc(istilahTampil_(h.title))}</h3>
-        <p>${esc(istilahTampil_(h.desc))}</p>
-        <div class="price">${esc(hargaHighlight_(h))}</div>
-        <div class="paket-btns hl-btns">
-          <button type="button" class="btn ghost" data-hl-detail="${h.kind}:${h.idx}" aria-label="Lihat detail ${esc(labelShareItem_(h.kind, h.item))}">Detail</button>
-          <button type="button" class="btn primary" data-hl-order="${h.kind}:${h.idx}" aria-label="Pesan ${esc(labelShareItem_(h.kind, h.item))}">Pesan</button>
-          ${shareBtnHtml_(h.kind, h.idx, labelShareItem_(h.kind, h.item))}
-        </div>
-      </div>
-    </article>`).join('')
-    : (LOAD_FAILED ? '<p class="hint">Gagal memuat highlight. Periksa koneksi Anda, lalu muat ulang halaman.</p>' : '<p class="hint">Belum ada paket atau promo saat ini.</p>');
-  el.querySelectorAll('[data-hl-detail]').forEach(b => b.addEventListener('click', () => {
-    const [kind, idx] = b.dataset.hlDetail.split(':');
-    showItem(kind, +idx);
-  }));
-  el.querySelectorAll('[data-hl-order]').forEach(b => b.addEventListener('click', () => {
-    const [kind, idx] = b.dataset.hlOrder.split(':');
-    openOrder(kind, +idx);
-  }));
-  ikatPoster_(el);
-  ikatShare_(el);
-}
 
 /* ---------- Chips kategori generik ---------- */
 function chipRow(el, values, current, cb) {
@@ -1325,9 +1166,9 @@ function openFromHash() {
   if (idx < 0) {
     if (!DATA_BACKEND_SIAP_) return false; /* tunggu data backend */
     const nama = kind === 'pkg' ? 'Paket' : kind === 'promo' ? 'Promo' : 'Paket MCU';
-    return deepTidakDitemukan_(d, kind === 'promo' ? 'beranda' : 'paket', nama + ' tidak ditemukan.');
+    return deepTidakDitemukan_(d, 'paket', nama + ' tidak ditemukan.');
   }
-  const page = kind === 'promo' ? 'beranda' : 'paket';
+  const page = 'paket'; /* paket/promo/MCU hanya di tab Paket Layanan */
   DEEP_TERBUKA_ = d.hash;
   history.replaceState(null, '', location.pathname + location.search + '#/' + page);
   showPage(page); showItem(kind, idx);
@@ -2060,7 +1901,7 @@ function initPwaPrompt_() {
 
 /* ---------- Admin (alur live: login, adminList, adminSave, adminDelete, adminColumn, adminUpload, adminStats) ---------- */
 const ADM = {
-  'Promos': { t: 'Promo', help: 'Highlight karusel di halaman depan. Gambar rasio 4:5. Rincian: satu poin per baris.', cols: ['title', 'category', 'discountDetails', 'isActive'], f: [['title', 'Judul highlight', 'text'], ['category', 'Kategori', 'sel:Promo,Layanan Kamar,Program Unggulan,Fasilitas,Info'], ['description', 'Deskripsi singkat', 'area'], ['details', 'Rincian (satu poin per baris)', 'area6'], ['discountDetails', 'Keterangan singkat', 'text'], ['price', 'Harga (Rp, opsional)', 'num'], ['bannerUrl', 'Gambar highlight (URL atau unggah)', 'img'], ['startDate', 'Mulai (kosong = selalu tampil)', 'date'], ['endDate', 'Berakhir', 'date'], ['isActive', 'Tampilkan di website', 'bool']] },
+  'Promos': { t: 'Promo', help: 'Promo aktif dipakai rekomendasi paket dan tautan promo. Rincian: satu poin per baris.', cols: ['title', 'category', 'discountDetails', 'isActive'], f: [['title', 'Judul promo', 'text'], ['category', 'Kategori', 'sel:Promo,Layanan Kamar,Program Unggulan,Fasilitas,Info'], ['description', 'Deskripsi singkat', 'area'], ['details', 'Rincian (satu poin per baris)', 'area6'], ['discountDetails', 'Keterangan singkat', 'text'], ['price', 'Harga (Rp, opsional)', 'num'], ['bannerUrl', 'Gambar promo (URL atau unggah)', 'img'], ['startDate', 'Mulai (kosong = selalu tampil)', 'date'], ['endDate', 'Berakhir', 'date'], ['isActive', 'Tampilkan di website', 'bool']] },
   'MCU': { t: 'Paket MCU', help: 'Rincian pemeriksaan: satu per baris.', cols: ['name', 'category', 'total', 'isActive'], f: [['name', 'Nama paket', 'text'], ['category', 'Kategori', 'text'], ['items', 'Rincian pemeriksaan (satu per baris)', 'area10'], ['total', 'Total (Rp)', 'num'], ['isActive', 'Tampilkan di website', 'bool']] },
   'Packages': { t: 'Paket Layanan', help: 'Baris rincian yang berakhiran titik dua (:) tampil sebagai sub-judul. Pilihan harga: NAMA|HARGA, satu per baris.', cols: ['name', 'category', 'isActive'], f: [['name', 'Nama paket', 'text'], ['category', 'Kategori', 'text'], ['description', 'Deskripsi singkat', 'area'], ['details', 'Rincian (satu poin per baris)', 'area10'], ['options', 'Pilihan & harga (NAMA|HARGA per baris)', 'area6'], ['terms', 'Syarat dan ketentuan (per baris)', 'area6'], ['note', 'Catatan', 'text'], ['isActive', 'Tampilkan di website', 'bool']] },
   'Doctors': { t: 'Jadwal Dokter', simrs: true, help: 'Daftar dokter mengikuti SIM-RS.', cols: [], f: [] },
@@ -2383,10 +2224,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.sheet .grab').forEach(g => g.addEventListener('click', () => closeSheets()));
   /* beranda */
   $('homeSearch').addEventListener('submit', e => { e.preventDefault(); $('jadwalSearch').value = $('homeSearchInput').value; go('jadwal'); renderDoctors(); });
-  $('carousel').addEventListener('mouseenter', () => clearInterval(S.timer));
-  $('carousel').addEventListener('mouseleave', restartTimer);
-  $('carousel').addEventListener('focusin', () => clearInterval(S.timer));
-  $('carousel').addEventListener('focusout', restartTimer);
   $('rekForm').addEventListener('submit', mintaRekomendasi);
   $('stars').querySelectorAll('button').forEach(b => b.addEventListener('click', () => setStar(+b.dataset.star)));
   $('stars').addEventListener('keydown', e => {
