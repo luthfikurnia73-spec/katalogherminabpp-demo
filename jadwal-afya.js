@@ -247,7 +247,13 @@
   }
 
   function muatJadwalAfya() {
-    return muatJadwalStatis_().catch(function () { return muatJadwalBackend_(); });
+    return muatJadwalStatis_().catch(function () { return muatJadwalBackend_(); })
+      .then(function (data) {
+        // Gagal total (statis + backend): beri tahu web agar keterangan
+        // "Jadwal diperbarui" jujur, bukan tanggal lama/palsu.
+        if (!data) document.dispatchEvent(new CustomEvent('afya-jadwal-gagal'));
+        return data;
+      });
   }
 
   function muatJadwalBackend_() {
@@ -265,16 +271,84 @@
   }
   window.muatJadwalAfya = muatJadwalAfya;
 
-  /** Status dokter pada satu tanggal (default hari ini). Null = tidak ada status khusus. */
+  /** Status dokter pada satu tanggal (default hari ini). Null = tidak ada status khusus.
+   *  Klinik persis diutamakan; bila tidak ada, status klinik lain dokter yang
+   *  sama tetap dipakai — kartu dokter hanya membawa satu baris klinik AFYA,
+   *  padahal 63/77 dokter praktek di >1 klinik dan status liburnya tercatat
+   *  per klinik. Tanpa fallback ini 102/186 status tidak pernah tampil. */
   function statusPada_(doctorName, clinic, ymd) {
     if (!window.AFYA_JADWAL || !window.AFYA_JADWAL.statuses) return null;
     var target = ymd || ymd_(new Date());
-    var ketemu = null;
+    var ketemu = null, cadangan = null;
     window.AFYA_JADWAL.statuses.forEach(function (s) {
-      if (s.doctorName === doctorName && (!clinic || s.clinic === clinic) && s.date === target) ketemu = s;
+      if (s.doctorName !== doctorName || s.date !== target) return;
+      if (!clinic || s.clinic === clinic) ketemu = s; else cadangan = s;
     });
-    return ketemu;
+    return ketemu || cadangan;
   }
+
+  /** Semua status khusus satu dokter yang masih berlaku (berlakuSampai >=
+   *  hari ini), terurut tanggal, keterangan duplikat antar-klinik digabung. */
+  function daftarStatusDokter_(doctorName) {
+    if (!window.AFYA_JADWAL || !window.AFYA_JADWAL.statuses) return [];
+    var hariIni = ymd_(new Date()), terlihat = {}, hasil = [];
+    window.AFYA_JADWAL.statuses
+      .filter(function (s) {
+        return s.doctorName === doctorName && (s.berlakuSampai || s.date) >= hariIni;
+      })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
+      .forEach(function (s) {
+        var kunci = s.status + '|' + s.berlakuMulai + '|' + s.berlakuSampai + '|' + s.keterangan;
+        if (!terlihat[kunci]) { terlihat[kunci] = true; hasil.push(s); }
+      });
+    return hasil;
+  }
+  window.daftarStatusDokter_ = daftarStatusDokter_;
+
+  /**
+   * Badge + teks keterangan untuk KARTU dokter (bukan hanya detail):
+   * setiap dokter yang punya status khusus menampilkan badge statusnya
+   * (hari ini bila sedang berlangsung, selain itu status terdekat) DAN
+   * seluruh teks keterangannya. Dokter tanpa status: badge "Praktek".
+   */
+  function renderStatusKartu_(doctor) {
+    if (!doctor || !window.AFYA_JADWAL) return '';
+    var dasar = 'display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;';
+    var daftar = daftarStatusDokter_(doctor.name);
+    var permanen = perubahanPermanen_(doctor.name, '');
+    var html = '';
+    if (daftar.length) {
+      var s = daftar[0], hariIni = ymd_(new Date());
+      var rentang = s.berlakuMulai <= hariIni
+        ? 's/d ' + tglSingkat_(s.berlakuSampai)
+        : tglSingkat_(s.berlakuMulai) +
+          (s.berlakuSampai !== s.berlakuMulai ? ' – ' + tglSingkat_(s.berlakuSampai) : '');
+      html += s.status === 'TIDAK_PRAKTEK'
+        ? '<span class="afya-badge afya-badge-libur" style="' + dasar + 'background:#fde8e8;color:#9b1c1c;">Tidak Praktek ' + rentang + '</span>'
+        : '<span class="afya-badge afya-badge-berubah" style="' + dasar + 'background:#fef3c7;color:#92400e;">Berubah Sementara ' + rentang + '</span>';
+    }
+    if (permanen.length) {
+      html += (html ? ' ' : '') + '<span class="afya-badge afya-badge-permanen" style="' + dasar +
+        'background:#dbeafe;color:#1e40af;">Jadwal Berubah Permanen</span>';
+    }
+    if (!html) {
+      html = '<span class="afya-badge afya-badge-praktek" style="' + dasar +
+        'background:#def7ec;color:#03543f;">Praktek</span>';
+    }
+    daftar.forEach(function (s) {
+      if (!s.keterangan) return;
+      html += '<div class="afya-keterangan" style="margin-top:5px;font-size:12px;line-height:1.45;color:' +
+        (s.status === 'TIDAK_PRAKTEK' ? '#9b1c1c' : '#92400e') + ';">' +
+        String(s.keterangan).replace(/</g, '&lt;') + '</div>';
+    });
+    permanen.forEach(function (c) {
+      if (!c.keterangan) return;
+      html += '<div class="afya-keterangan" style="margin-top:5px;font-size:12px;line-height:1.45;color:#1e40af;">' +
+        String(c.keterangan).replace(/</g, '&lt;') + '</div>';
+    });
+    return html;
+  }
+  window.renderStatusKartu_ = renderStatusKartu_;
   function statusHariIni_(doctorName, clinic) { return statusPada_(doctorName, clinic, ymd_(new Date())); }
 
   /**

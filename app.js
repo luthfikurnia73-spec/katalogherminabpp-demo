@@ -13,7 +13,7 @@ const DEFAULT_SET = {
   hero_text: 'Lihat promo, katalog Paket MCU, paket layanan, jadwal dokter, dan daftar telemedicine dari satu halaman.',
   greeting_paket: 'Halo Bapak/ Ibu', greeting_tele: 'Halo Ibu', greeting_booking: 'Halo Bapak/ Ibu',
   mcu_note: 'Tarif 2026. Rincian pemeriksaan dan total harga per paket. Syarat dan ketentuan berlaku.',
-  jadwal_update: 'Oktober 2026',
+  jadwal_update: '', /* tidak dipakai lagi: #jadwalUpdate selalu dari generatedAt data sinkron AFYA */
   jadwal_note: 'Jadwal dokter sewaktu-waktu dapat berubah. Bisa chat petugas dan Instagram kami untuk info lebih lanjut :)',
   instagram_url: 'https://www.instagram.com/rsuherminabalikpapan', instagram_label: '@rsuherminabalikpapan',
   info_nonbpjs: 'Poliklinik Padma (Non BPJS). Pendaftaran: 08115422525 (chat only) atau aplikasi Halo Hermina.',
@@ -119,9 +119,25 @@ function buildGroups() {
   });
   S.groups = Object.values(map).sort((a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
 }
+let AFYA_GAGAL = false; /* true bila data sinkron AFYA gagal dimuat (statis + backend) */
+function renderJadwalUpdate() {
+  /* #jadwalUpdate HANYA dari waktu sinkron nyata (generatedAt data AFYA).
+     Dulu diisi applySettings dari setting jadwal_update ('Oktober 2026')
+     dan menimpa isian generatedAt setiap renderAll — tanggal palsu. */
+  const ju = $('jadwalUpdate'); if (!ju) return;
+  if (window.AFYA_JADWAL && AFYA_JADWAL.generatedAt && window.formatWaktuSinkron_)
+    ju.textContent = formatWaktuSinkron_(AFYA_JADWAL.generatedAt);
+  else if (window.AFYA_JADWAL)
+    ju.textContent = 'sesuai data sinkron terakhir';
+  else if (AFYA_GAGAL)
+    ju.textContent = 'belum tersinkron — konfirmasi jadwal ke petugas';
+  else
+    ju.textContent = '…';
+}
 function applySettings() {
-  const map = { heroTitle: 'hero_title', heroText: 'hero_text', mcuNote: 'mcu_note', jadwalUpdate: 'jadwal_update', jadwalNote: 'jadwal_note', spgdtText: 'spgdt_text', spgdtSub: 'spgdt_sub', footerText: 'footer_text' };
+  const map = { heroTitle: 'hero_title', heroText: 'hero_text', mcuNote: 'mcu_note', jadwalNote: 'jadwal_note', spgdtText: 'spgdt_text', spgdtSub: 'spgdt_sub', footerText: 'footer_text' };
   Object.keys(map).forEach(id => { const el = $(id); if (el) el.textContent = S.set[map[id]] || ''; });
+  renderJadwalUpdate();
   const ig = forPurpose('igd')[0];
   $('spgdtBar').onclick = () => window.open(waLink(ig.number, S.set.spgdt_message || ''), '_blank', 'noopener');
   $('emgLink').onclick = () => { location.href = 'tel:+' + ig.number; };
@@ -376,7 +392,10 @@ function dayListHtml(g) {
 }
 function docCardHtml(g, i) {
   const af = afyaDoctorFor(g.name);
-  const badge = (window.renderStatusBadge_ && af) ? `<div class="afya-slot">${renderStatusBadge_(af)}</div>` : '';
+  /* Badge + teks keterangan status langsung di kartu (per nama dokter,
+     semua kliniknya) — keterangan tidak lagi hanya di dialog Detail. */
+  const badge = window.renderStatusKartu_ && window.AFYA_JADWAL
+    ? `<div class="afya-slot">${renderStatusKartu_({ name: g.name, payer: g.payer })}</div>` : '';
   const kanal = af && window.kanalDokter_ ? kanalDokter_(af) : (g.payer === 'BPJS' ? 'MOBILE_JKN' : null);
   const isJkn = g.payer === 'BPJS' || kanal === 'MOBILE_JKN';
   return `
@@ -424,6 +443,7 @@ function renderPopDocs() {
       <h3>${esc(g.name)}</h3><div class="spec">${esc(g.spec)}</div>
       <div class="time">Hari ini · ${esc(g.days[today])} WITA</div>
       <div class="badges"><span class="badge ${g.payer === 'BPJS' ? 'b-warn' : 'b-padma'}">${g.payer === 'BPJS' ? 'Kamala — BPJS' : 'Padma — Bisa Booking'}</span></div>
+      ${window.renderStatusKartu_ && window.AFYA_JADWAL ? `<div class="afya-slot">${renderStatusKartu_({ name: g.name, payer: g.payer })}</div>` : ''}
     </div></div>
     <div class="doc-actions">${g.payer === 'BPJS'
       ? '<button type="button" class="btn primary" data-jkn="1">Mobile JKN</button>'
@@ -1450,12 +1470,13 @@ document.addEventListener('DOMContentLoaded', () => {
   setTimeout(pollNotif, 1200);
   setInterval(() => { if (!document.hidden) pollNotif(); }, 120000);
   document.addEventListener('afya-jadwal-ready', () => {
-    renderDoctors();
-    /* Keterangan waktu sinkron AFYA terakhir (interim 12 jam). */
-    const ju = $('jadwalUpdate');
-    if (ju && window.AFYA_JADWAL && AFYA_JADWAL.generatedAt && window.formatWaktuSinkron_)
-      ju.textContent = formatWaktuSinkron_(AFYA_JADWAL.generatedAt);
+    AFYA_GAGAL = false;
+    renderDoctors(); renderPopDocs(); renderJadwalUpdate();
     nRender();
+  });
+  document.addEventListener('afya-jadwal-gagal', () => {
+    AFYA_GAGAL = true;
+    renderJadwalUpdate();
   });
   setTimeout(() => { if (/^#dr=/.test(location.hash)) { toast('Jadwal dokter tidak ditemukan. Mungkin sudah diperbarui.', 3000); history.replaceState(null, '', location.pathname + location.search); } }, 15000);
 });
