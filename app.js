@@ -120,21 +120,111 @@ function gabungPaketPoster_(daftar) {
   });
   return hasil;
 }
+const POSTER_TRANSPARAN_ = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 function posterPaketHtml_(paket) {
   if (!paket || !paket.poster) return '';
-  return `<button type="button" class="poster-paket" data-poster="${esc(paket.poster)}" data-poster-alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" aria-label="Lihat poster ${esc(paket.name)} ukuran besar"><img src="${esc(paket.poster)}" alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" width="900" height="1125" loading="lazy" decoding="async" /></button>`;
+  /* src awal piksel transparan: file poster di repo berisi teks base64
+     (bukan biner JPEG), jadi gambar asli dipasang loader di bawah
+     sebagai Blob URL. Kotak 4:5 tetap ter-reserve, tanpa ikon rusak. */
+  return `<button type="button" class="poster-paket" data-poster="${esc(paket.poster)}" data-poster-alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" aria-label="Lihat poster ${esc(paket.name)} ukuran besar"><img src="${POSTER_TRANSPARAN_}" alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" width="900" height="1125" decoding="async" /></button>`;
+}
+/* ---------- Loader poster: fetch teks base64 -> Blob URL ----------
+   File poster-*.jpg di repo tersimpan sebagai string base64, bukan
+   biner JPEG, sehingga tidak bisa langsung jadi src img. Loader ini
+   mengambil filenya, mendekode base64 menjadi Blob image/jpeg, lalu
+   memasang objectURL-nya. Lazy lewat IntersectionObserver (hanya
+   saat kartu/detail terlihat), satu fetch per poster (cache promise),
+   lightbox memakai objectURL yang sama. Gagal -> poster disembunyikan
+   rapi, kartu tetap utuh. Bila suatu saat file terunggah sebagai
+   biner JPEG sungguhan, byte-nya langsung dipakai apa adanya. */
+const POSTER_CACHE_ = new Map(); /* nama file -> Promise<objectURL> */
+let POSTER_OBSERVER_ = null;
+function byteDariBase64Poster_(teks) {
+  let b64 = String(teks || '').trim();
+  const koma = b64.indexOf(',');
+  if (/^data:/i.test(b64) && koma >= 0) b64 = b64.slice(koma + 1);
+  b64 = b64.replace(/\s+/g, '');
+  if (!b64 || b64.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+    throw new Error('Poster bukan base64 yang valid');
+  }
+  const bin = atob(b64);
+  const byte = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 32768) {
+    const akhir = Math.min(i + 32768, bin.length);
+    for (let j = i; j < akhir; j++) byte[j] = bin.charCodeAt(j);
+  }
+  return byte;
+}
+async function ambilPosterBlobUrl_(src) {
+  const r = await fetch(src);
+  if (!r.ok) throw new Error('Poster gagal diambil: HTTP ' + r.status);
+  let byte = new Uint8Array(await r.arrayBuffer());
+  const jpeg = b => b.length > 3 && b[0] === 0xff && b[1] === 0xd8;
+  if (!jpeg(byte)) byte = byteDariBase64Poster_(new TextDecoder().decode(byte));
+  if (!jpeg(byte)) throw new Error('Poster bukan JPEG yang valid');
+  return URL.createObjectURL(new Blob([byte], { type: 'image/jpeg' }));
+}
+function muatPoster_(src) {
+  if (!POSTER_CACHE_.has(src)) {
+    const janji = ambilPosterBlobUrl_(src).catch(err => {
+      POSTER_CACHE_.delete(src); /* gagal tidak di-cache: render berikut boleh mencoba lagi */
+      throw err;
+    });
+    POSTER_CACHE_.set(src, janji);
+  }
+  return POSTER_CACHE_.get(src);
+}
+function sembunyikanPoster_(tombol) {
+  if (!tombol) return;
+  tombol.hidden = true;
+  const bungkus = tombol.parentElement;
+  if (bungkus && bungkus.id === 'paketPosterWrap') bungkus.hidden = true;
+}
+function tampilkanPoster_(tombol) {
+  const img = tombol && tombol.querySelector('img');
+  if (!img || img.dataset.muatPoster) return;
+  img.dataset.muatPoster = 'proses';
+  muatPoster_(tombol.dataset.poster).then(url => {
+    img.src = url;
+    img.dataset.muatPoster = 'selesai';
+  }).catch(() => sembunyikanPoster_(tombol));
+}
+function amatiPoster_(tombol) {
+  if (typeof IntersectionObserver !== 'function') { tampilkanPoster_(tombol); return; }
+  if (!POSTER_OBSERVER_) {
+    POSTER_OBSERVER_ = new IntersectionObserver(entri => {
+      entri.forEach(e => {
+        if (e.isIntersecting) {
+          POSTER_OBSERVER_.unobserve(e.target);
+          tampilkanPoster_(e.target);
+        }
+      });
+    }, { rootMargin: '240px 0px' });
+  }
+  POSTER_OBSERVER_.observe(tombol);
 }
 let POSTER_RETURN_ = null;
-function bukaPoster_(src, alt, pemicu) {
+let POSTER_LIGHTBOX_SEQ_ = 0;
+async function bukaPoster_(src, alt, pemicu) {
   const box = $('posterLightbox'), img = $('posterLightboxImg');
   if (!box || !img || !src) return;
+  const seq = ++POSTER_LIGHTBOX_SEQ_;
   POSTER_RETURN_ = pemicu || document.activeElement;
-  img.src = src; img.alt = alt || 'Poster paket';
+  let url;
+  try {
+    url = await muatPoster_(src); /* objectURL sama dengan kartu/detail */
+  } catch (e) {
+    if (seq === POSTER_LIGHTBOX_SEQ_) sembunyikanPoster_(pemicu);
+    return;
+  }
+  if (seq !== POSTER_LIGHTBOX_SEQ_) return; /* sudah ditutup/diganti saat memuat */
+  img.src = url; img.alt = alt || 'Poster paket';
   box.hidden = false; box.classList.add('show');
   const tutup = $('posterLightboxClose'); if (tutup) tutup.focus({ preventScroll: true });
 }
 function tutupPoster_() {
   const box = $('posterLightbox'), img = $('posterLightboxImg');
+  POSTER_LIGHTBOX_SEQ_++; /* batalkan pembukaan yang masih memuat */
   if (!box || !box.classList.contains('show')) return;
   box.classList.remove('show'); box.hidden = true;
   if (img) img.removeAttribute('src');
@@ -143,8 +233,12 @@ function tutupPoster_() {
 }
 function ikatPoster_(root) {
   if (!root) return;
-  root.querySelectorAll('[data-poster]').forEach(b => b.addEventListener('click', () =>
-    bukaPoster_(b.dataset.poster, b.dataset.posterAlt, b)));
+  root.querySelectorAll('[data-poster]').forEach(b => {
+    if (b.dataset.posterTerikat) return;
+    b.dataset.posterTerikat = '1';
+    b.addEventListener('click', () => bukaPoster_(b.dataset.poster, b.dataset.posterAlt, b));
+    amatiPoster_(b);
+  });
 }
 S.packages = gabungPaketPoster_([]);
 
