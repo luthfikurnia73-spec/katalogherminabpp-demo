@@ -1098,25 +1098,56 @@ function sendTele(ev) {
 }
 
 /* ---------- Ambulans (Leaflet + GPS, seperti live) ---------- */
-const AM = { map: null, pin: null, circ: null, lat: null, lon: null, acc: null, watch: null };
+const AM = { map: null, pin: null, circ: null, lat: null, lon: null, acc: null, watch: null, leafPromise: null, mapPromise: null, mapGagal: false };
 const LF = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 function fillAmb() { staffRadios($('ambStaff'), 'igd', 'astaff'); }
+/* Pemuatan Leaflet SATU jalur (single-flight): pemanggilan bersamaan
+   berbagi promise yang sama — tidak ada script/CSS ganda, tidak ada
+   penolakan promise yang tidak tertangani. Kegagalan CDN adalah keadaan
+   yang ditangani (peta cadangan), bukan error yang merusak halaman:
+   formulir ambulans tetap berfungsi penuh tanpa peta. */
 function leaf() {
-  if (window.L) return Promise.resolve();
-  return new Promise((res, rej) => {
+  if (window.L) return Promise.resolve(true);
+  if (AM.leafPromise) return AM.leafPromise;
+  AM.leafPromise = new Promise(res => {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = LF + 'leaflet.min.css'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = LF + 'leaflet.min.js'; js.onload = res; js.onerror = rej; document.head.appendChild(js);
+    const js = document.createElement('script'); js.src = LF + 'leaflet.min.js';
+    js.onload = () => res(!!window.L);
+    js.onerror = () => { AM.leafPromise = null; res(false); };
+    document.head.appendChild(js);
   });
+  return AM.leafPromise;
 }
-async function initMap() {
-  await leaf();
-  if (AM.map) return;
-  const start = [AM.lat != null ? AM.lat : -1.2764, AM.lon != null ? AM.lon : 116.8296];
-  AM.map = L.map('a-map').setView(start, 14);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(AM.map);
-  AM.map.on('click', e => { setAmb(e.latlng.lat, e.latlng.lng, null, false); revGeo(); });
-  if (AM.lat != null) setAmb(AM.lat, AM.lon, AM.acc, false);
-  setTimeout(() => AM.map && AM.map.invalidateSize(), 350);
+function petaCadangan_() {
+  const box = $('a-map'); if (!box || AM.map) return;
+  box.innerHTML = '<div class="amb-map-fallback"><p>Peta tidak dapat dimuat (koneksi/CDN). Formulir tetap bisa dikirim — isi alamat jemput selengkapnya, atau ambil titik GPS.</p>' +
+    '<button type="button" class="btn ghost" id="ambMapRetry">Coba Muat Peta Lagi</button></div>';
+  const btn = $('ambMapRetry');
+  if (btn) btn.addEventListener('click', () => { AM.mapGagal = false; box.innerHTML = ''; initMap(); });
+}
+/* Inisialisasi peta hanya saat halaman Ambulans benar-benar terlihat
+   (wadah berukuran nyata) dan hanya sekali; pemanggilan bersamaan
+   berbagi satu proses. Mengembalikan promise boolean, tidak pernah
+   menolak — pemanggil tidak perlu try/catch. */
+function initMap() {
+  if (AM.map) { requestAnimationFrame(() => AM.map && AM.map.invalidateSize()); return Promise.resolve(true); }
+  if (AM.mapPromise) return AM.mapPromise;
+  AM.mapPromise = (async () => {
+    const ok = await leaf();
+    const box = $('a-map');
+    if (!ok || !box) { AM.mapGagal = true; petaCadangan_(); return false; }
+    if (box._leaflet_id) { AM.mapGagal = false; return true; }
+    const start = [AM.lat != null ? AM.lat : -1.2764, AM.lon != null ? AM.lon : 116.8296];
+    AM.map = L.map(box, { scrollWheelZoom: false }).setView(start, 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(AM.map);
+    AM.map.on('click', e => { setAmb(e.latlng.lat, e.latlng.lng, null, false); revGeo(); });
+    if (AM.lat != null) setAmb(AM.lat, AM.lon, AM.acc, false);
+    requestAnimationFrame(() => AM.map && AM.map.invalidateSize());
+    setTimeout(() => AM.map && AM.map.invalidateSize(), 400);
+    return true;
+  })().catch(() => { AM.mapGagal = true; petaCadangan_(); return false; })
+    .finally(() => { AM.mapPromise = null; });
+  return AM.mapPromise;
 }
 function setAmb(lat, lon, acc, pan) {
   AM.lat = lat; AM.lon = lon; AM.acc = acc;
@@ -1425,6 +1456,10 @@ function showPage(page, anchor) {
     }
   }
   if (page === 'admin' && S.token) showAdmin();
+  /* Peta ambulans diinisialisasi tepat saat halamannya ditampilkan
+     (wadah terlihat & berukuran nyata), bukan lewat MutationObserver
+     yang ikut terpicu setiap perubahan class animasi. */
+  if (page === 'ambulans') requestAnimationFrame(() => initMap());
   if (anchor) {
     setTimeout(() => { const el = $(anchor); if (el) el.scrollIntoView({ behavior: REDUCED_MOTION() ? 'auto' : 'smooth', block: 'start' }); }, 60);
   } else window.scrollTo({ top: 0 });
@@ -2046,16 +2081,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('ambForm').addEventListener('submit', sendAmb);
   $('gpsBtn').addEventListener('click', gpsAmb);
   $('ambMapBtn').addEventListener('click', () => {
-    if (AM.lat == null) { initMap(); toast('Peta dibuka — tandai lokasi jemput.'); return; }
+    if (AM.lat == null) { initMap().then(ok => toast(ok ? 'Peta dibuka — tandai lokasi jemput.' : 'Peta tidak dapat dimuat. Isi alamat jemput atau ambil titik GPS.', 4000)); return; }
     window.open('https://www.google.com/maps?q=' + AM.lat.toFixed(6) + ',' + AM.lon.toFixed(6), '_blank', 'noopener');
   });
-  /* inisialisasi peta ambulans saat halaman ambulans pertama dibuka;
-     dibuka lagi: segarkan ukuran peta (Leaflet di wadah tersembunyi) */
-  const ambObserver = new MutationObserver(() => {
-    if (!$('page-ambulans').classList.contains('active')) return;
-    if (AM.map) setTimeout(() => AM.map && AM.map.invalidateSize(), 120); else initMap();
-  });
-  ambObserver.observe($('page-ambulans'), { attributes: true, attributeFilter: ['class'] });
+  /* Peta ambulans: diinisialisasi dari showPage() saat halaman Ambulans
+     ditampilkan (lihat sana) — tidak ada observer class di sini. */
   /* admin */
   $('loginForm').addEventListener('submit', doLogin);
   $('adminSearch').addEventListener('input', debounce(renderAdmin));
@@ -2067,6 +2097,14 @@ document.addEventListener('DOMContentLoaded', () => {
   /* service worker */
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').then(reg => { reg.update().catch(() => {}); }).catch(() => {});
+    /* Versi baru mengambil alih: muat ulang SEKALI agar HTML+JS yang
+       berjalan selalu satu versi utuh (tidak campuran lama/baru). */
+    if (navigator.serviceWorker.controller) {
+      let swReloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloaded) return; swReloaded = true; location.reload();
+      });
+    }
     /* Beri tahu service worker alamat API agar periodic sync notifikasi
        (chk() di sw.js) bisa memeriksa pemberitahuan baru. */
     navigator.serviceWorker.ready.then(reg => { if (reg.active) reg.active.postMessage({ t: 'cfg', api: API_URL }); }).catch(() => {});
