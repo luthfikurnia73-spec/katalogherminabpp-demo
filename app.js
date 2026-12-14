@@ -30,7 +30,7 @@ const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const S = {
   promos: [], mcu: [], packages: [], docRows: [], contacts: [],
   set: Object.assign({}, DEFAULT_SET), groups: [],
-  mcuCat: '', pkgCat: '', payer: '', docLimit: 24, slide: 0, timer: null, hlCat: '',
+  mcuCat: '', pkgCat: '', payer: '', tanggal: '', docLimit: 24, slide: 0, timer: null, hlCat: '',
   token: sessionStorage.getItem('hm_token') || '',
   admin: (() => { try { return JSON.parse(sessionStorage.getItem('hm_admin') || 'null'); } catch (e) { return null; } })()
 };
@@ -191,14 +191,19 @@ function buildGroups() {
   const afya = (window.AFYA_JADWAL && Array.isArray(AFYA_JADWAL.doctors) && AFYA_JADWAL.doctors.length)
     ? AFYA_JADWAL.doctors : null;
   if (!afya) {
-    /* Fallback sebelum data AFYA tiba / bila sinkron gagal: backend. */
+    /* Fallback sebelum data AFYA tiba / bila sinkron gagal: backend.
+       Tanpa kanal: payer backend apa adanya. Dokter Umum/Fisioterapis
+       tersembunyi; grup tanpa hari praktek tidak tampil. */
     const map = {};
     S.docRows.forEach(r => {
-      const k = (r.payer || 'Non BPJS') + '|' + r.name;
-      const g = map[k] || (map[k] = { name: r.name, spec: r.specialization, payer: r.payer || 'Non BPJS', days: {}, _lc: String(r.name || '').toLowerCase() });
-      g.days[r.day] = r.schedule;
+      if (SPEC_SEMBUNYI_.includes(String(r.specialization || '').trim().toLowerCase())) return;
+      const k = (r.payer || '') + '|' + r.name;
+      const g = map[k] || (map[k] = { name: r.name, spec: r.specialization, clinic: '', kanal: null, payer: r.payer || '', days: {}, _lc: String(r.name || '').toLowerCase() });
+      if (DAYS.includes(r.day) && r.schedule) g.days[r.day] = r.schedule;
     });
-    S.groups = Object.values(map).sort((a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
+    S.groups = Object.values(map)
+      .filter(g => Object.keys(g.days).length)
+      .sort((a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
     return;
   }
   /* AFYA master: satu kartu per nama+klinik AFYA (verbatim), jadwal
@@ -208,15 +213,15 @@ function buildGroups() {
   afya.forEach(r => {
     if (SPEC_SEMBUNYI_.includes(String(r.specialization || '').trim().toLowerCase())) return;
     const k = r.name + '|' + (r.clinic || '');
+    const kanalRow = r.kanal ? (String(r.kanal).toUpperCase() === 'PADMA' ? 'PADMA' : 'MOBILE_JKN') : null;
     const g = map[k] || (map[k] = {
       name: r.name, spec: r.specialization, clinic: r.clinic || '',
-      kanal: r.kanal || null, payer: 'Non BPJS', days: {}, afya: true,
+      kanal: kanalRow, payer: '', days: {}, afya: true,
       backendNames: [], photoUrl: '',
-      _payers: new Set(),
+      _payerBackend: r.payer || '',
       _lc: (r.name + ' ' + (r.specialization || '') + ' ' + (r.clinic || '')).toLowerCase()
     });
-    if (r.kanal === 'PADMA') g.kanal = 'PADMA';
-    g._payers.add(r.payer || 'Non BPJS');
+    if (!g.kanal && kanalRow) g.kanal = kanalRow;
     if (r.day && r.schedule) {
       const ada = g.days[r.day] ? g.days[r.day].split(' / ') : [];
       if (!ada.includes(r.schedule)) ada.push(r.schedule);
@@ -231,9 +236,13 @@ function buildGroups() {
     const padanan = cariNamaAfya_(nb, namaAfyaList);
     if (padanan) (backendKeAfya[padanan] = backendKeAfya[padanan] || []).push(nb);
   });
-  S.groups = Object.values(map).map(g => {
-    g.payer = g.kanal === 'PADMA' ? 'Non BPJS' : (g._payers.has('BPJS') ? 'BPJS' : 'Non BPJS');
-    delete g._payers;
+  S.groups = Object.values(map)
+    .filter(g => Object.keys(g.days).length) /* hanya jadwal aktif */
+    .map(g => {
+    /* Penjamin mengikuti KANAL: Padma = Non BPJS, Mobile JKN = BPJS.
+       payer mentah AFYA/backend tidak dipakai bila kanal ada. */
+    g.payer = g.kanal ? (g.kanal === 'PADMA' ? 'Non BPJS' : 'BPJS') : g._payerBackend;
+    delete g._payerBackend;
     g.backendNames = backendKeAfya[g.name] || [];
     const foto = S.docRows.find(r => g.backendNames.includes(r.name) && r.photoUrl);
     if (foto) g.photoUrl = foto.photoUrl;
@@ -486,63 +495,223 @@ function afyaDoctorFor(name) {
   }
   return AFYA_MAP.get(name) || null;
 }
+/* ---------- Tanggal (filter praktek per tanggal) ---------- */
+const NAMA_BULAN_ = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+  'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const ymdLocal_ = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+  '-' + String(d.getDate()).padStart(2, '0');
+const hariIniYmd_ = () => ymdLocal_(new Date());
+const besokYmd_ = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymdLocal_(d); };
+function validYmd_(ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+  if (!m) return false;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+}
+/* Hari epoch UTC + indeks hari (0=Senin) dari tanggal target — dihitung,
+   tidak pernah di-hardcode (25 Des 2026 = Jumat). */
+const epochHari_ = ymd => {
+  const p = String(ymd).split('-');
+  return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
+};
+const hariKe_ = ymd => (new Date(epochHari_(ymd) * 86400000).getUTCDay() + 6) % 7;
+const ymdDariEpoch_ = n => new Date(n * 86400000).toISOString().slice(0, 10);
+function tglIndonesia_(ymd) {
+  const p = String(ymd || '').split('-');
+  return p.length === 3 ? (+p[2]) + ' ' + NAMA_BULAN_[+p[1] - 1] + ' ' + p[0] : String(ymd || '');
+}
+const tglHariIndonesia_ = ymd => DAYS[hariKe_(ymd)] + ', ' + tglIndonesia_(ymd);
+/* Batas horizon status AFYA (meta.dateRange.to; fallback status terakhir). */
+function horizonStatus_() {
+  const a = window.AFYA_JADWAL;
+  if (!a) return '';
+  const to = a.meta && a.meta.dateRange && a.meta.dateRange.to;
+  if (validYmd_(to)) return to;
+  let maks = '';
+  (a.statuses || []).forEach(s => {
+    const t = s.berlakuSampai || s.date || '';
+    if (t > maks) maks = t;
+  });
+  return maks;
+}
+const hintHorizon_ = () => {
+  const h = horizonStatus_();
+  return (S.tanggal && h && S.tanggal > h)
+    ? 'Status libur/perubahan hanya tersedia s/d ' + tglIndonesia_(h) + '.' : '';
+};
+
+/* ---------- Engine filter tanggal (HM_ENGINE) + fallback identik ----------
+   Kontrak jadwal-engine.js: hitung(dayMask, stGrup, stJenis, stHari,
+   hariTarget, hariKe) -> Uint8Array per grup (0 tidak / 1 praktek /
+   2 berubah). dayMask bit0=Senin; stJenis 1=TIDAK_PRAKTEK,
+   2=BERUBAH_SEMENTARA; stHari & hariTarget = hari epoch UTC;
+   hariKe 0=Senin. Status berentang berlakuMulai..berlakuSampai
+   di-EXPAND satu entri per hari sebelum masuk engine/fallback.
+   Indeks grup = urutan S.groups. Array di-cache per data AFYA+grup. */
+let ENGINE_CACHE_ = null, ENGINE_SIAP_ = false, ENGINE_HOOKED_ = null;
+function hookEngine_() {
+  const e = window.HM_ENGINE;
+  if (!e || ENGINE_HOOKED_ === e) return;
+  ENGINE_HOOKED_ = e;
+  if (e.siap && typeof e.siap.then === 'function') {
+    e.siap.then(ok => {
+      ENGINE_SIAP_ = !!ok;
+      if (ok && S.tanggal) renderDoctors(); /* render ulang sekali */
+    }).catch(() => { ENGINE_SIAP_ = false; });
+  } else ENGINE_SIAP_ = true;
+}
+function engineArrays_() {
+  const statuses = (window.AFYA_JADWAL && AFYA_JADWAL.statuses) || null;
+  if (ENGINE_CACHE_ && ENGINE_CACHE_.groups === S.groups && ENGINE_CACHE_.statuses === statuses)
+    return ENGINE_CACHE_;
+  const dayMask = new Uint8Array(S.groups.length);
+  const indeksGrup = new Map();
+  S.groups.forEach((g, i) => {
+    DAYS.forEach((d, k) => { if (g.days[d]) dayMask[i] |= (1 << k); });
+    indeksGrup.set(g.name + '|' + (g.clinic || ''), i);
+  });
+  const grupArr = [], jenisArr = [], hariArr = [];
+  const statusPerGrupTanggal = new Map(); /* "i|ymd" -> status (untuk jam berubah) */
+  (statuses || []).forEach(s => {
+    const i = indeksGrup.get(s.doctorName + '|' + (s.clinic || ''));
+    if (i == null) return;
+    const mulai = s.berlakuMulai || s.date, sampai = s.berlakuSampai || s.date;
+    if (!validYmd_(mulai) || !validYmd_(sampai)) return;
+    const jenis = s.status === 'TIDAK_PRAKTEK' ? 1 : s.status === 'BERUBAH_SEMENTARA' ? 2 : 0;
+    if (!jenis) return;
+    const a = epochHari_(mulai), b = Math.min(epochHari_(sampai), a + 365);
+    for (let h = a; h <= b; h++) {
+      grupArr.push(i); jenisArr.push(jenis); hariArr.push(h);
+      const kunci = i + '|' + ymdDariEpoch_(h);
+      const ada = statusPerGrupTanggal.get(kunci);
+      if (!ada || jenis === 1) statusPerGrupTanggal.set(kunci, s);
+    }
+  });
+  ENGINE_CACHE_ = {
+    groups: S.groups, statuses,
+    dayMask, stGrup: Int32Array.from(grupArr),
+    stJenis: Uint8Array.from(jenisArr), stHari: Int32Array.from(hariArr),
+    statusPerGrupTanggal
+  };
+  return ENGINE_CACHE_;
+}
+/* Fallback JS identik aturan engine (berubah dulu, tidak praktek menang). */
+function hitungFallback_(dayMask, stGrup, stJenis, stHari, hariTarget, hariKe) {
+  const out = new Uint8Array(dayMask.length);
+  const bit = 1 << hariKe;
+  for (let i = 0; i < dayMask.length; i++) out[i] = (dayMask[i] & bit) ? 1 : 0;
+  [2, 1].forEach(jenisTarget => {
+    for (let j = 0; j < stGrup.length; j++) {
+      if (stHari[j] !== hariTarget || stJenis[j] !== jenisTarget) continue;
+      const g = stGrup[j];
+      if (g >= 0 && g < out.length) out[g] = jenisTarget === 2 ? 2 : 0;
+    }
+  });
+  return out;
+}
+/* Hasil praktek per grup pada satu tanggal: Uint8Array 0/1/2. */
+function praktekPada_(ymd) {
+  if (!validYmd_(ymd)) return null;
+  hookEngine_();
+  const a = engineArrays_();
+  const hariTarget = epochHari_(ymd), hk = hariKe_(ymd);
+  let out = null;
+  const e = window.HM_ENGINE;
+  if (e && ENGINE_SIAP_ && typeof e.hitung === 'function') {
+    try { out = e.hitung(a.dayMask, a.stGrup, a.stJenis, a.stHari, hariTarget, hk); } catch (err) { out = null; }
+  }
+  if ((!out || out.length !== S.groups.length) && e && typeof e.hitungJS === 'function') {
+    try { out = e.hitungJS(a.dayMask, a.stGrup, a.stJenis, a.stHari, hariTarget, hk); } catch (err) { out = null; }
+  }
+  if (!out || out.length !== S.groups.length)
+    out = hitungFallback_(a.dayMask, a.stGrup, a.stJenis, a.stHari, hariTarget, hk);
+  return out;
+}
+const statusGrupPada_ = (i, ymd) => engineArrays_().statusPerGrupTanggal.get(i + '|' + ymd) || null;
+function jamPada_(g, i, ymd) {
+  const s = statusGrupPada_(i, ymd);
+  if (s && s.status === 'BERUBAH_SEMENTARA') {
+    const jam = window.jamBerubah_ ? jamBerubah_(s.keterangan)
+      : ((/jam praktek\s*(\d{1,2}[.:]\d{2})\s*[-–]\s*(\d{1,2}[.:]\d{2})/i.exec(String(s.keterangan || '')) || [])
+        .slice(1).join('–').replace(/:/g, '.'));
+    if (jam) return jam;
+  }
+  return String(g.days[DAYS[hariKe_(ymd)]] || '').replace(/\s*-\s*/g, '–');
+}
+const jamWita_ = jam => jam ? (/\bWITA\b/i.test(jam) ? jam : jam + ' WITA') : '-';
+
+/* ---------- Penjamin / kanal ---------- */
 function renderPayer() {
+  if (!$('payerChips')) return;
   chipRow($('payerChips'), ['Non BPJS', 'BPJS'], S.payer, v => { S.payer = v; S.docLimit = 24; renderPayer(); renderDoctors(); });
   $('payerChips').querySelectorAll('.chip').forEach(ch => {
     const v = ch.dataset.v;
     ch.textContent = v === '' ? 'Semua' : v === 'BPJS' ? 'Kamala (BPJS)' : 'Padma (Non BPJS)';
   });
-  $('payerInfo').textContent = S.payer === 'BPJS' ? (S.set.info_bpjs || '') : S.payer === 'Non BPJS' ? (S.set.info_nonbpjs || '') : '';
+  updatePayerInfo_();
+}
+function updatePayerInfo_() {
+  const el = $('payerInfo'); if (!el) return;
+  const dasar = S.payer === 'BPJS' ? (S.set.info_bpjs || '') : S.payer === 'Non BPJS' ? (S.set.info_nonbpjs || '') : '';
+  const hint = hintHorizon_();
+  el.textContent = dasar && hint ? dasar + ' ' + hint : (dasar || hint);
 }
 function fillSpecs() {
+  if (!$('doctorSpec')) return;
   const specs = [...new Set(S.groups.map(g => g.spec))];
   const cur = $('doctorSpec').value;
   $('doctorSpec').innerHTML = '<option value="">Semua spesialisasi</option>' + specs.map(s => `<option>${esc(s)}</option>`).join('');
   $('doctorSpec').value = specs.includes(cur) ? cur : '';
 }
 function filteredGroups() {
-  const q = ($('jadwalSearch').value || '').toLowerCase();
-  const spec = $('doctorSpec').value, day = $('doctorDay').value;
-  /* Filter Padma/Kamala mengikuti kanal AFYA bila ada: chip
-     "Padma (Non BPJS)" = kanal PADMA, "Kamala (BPJS)" = MOBILE_JKN. */
+  const q = (($('jadwalSearch') && $('jadwalSearch').value) || '').toLowerCase();
+  const spec = ($('doctorSpec') && $('doctorSpec').value) || '';
+  /* Chip Padma (Non BPJS) = kanal PADMA, Kamala (BPJS) = MOBILE_JKN. */
   const cocokPayer = g => !S.payer || (g.kanal
     ? (S.payer === 'Non BPJS' ? g.kanal === 'PADMA' : g.kanal === 'MOBILE_JKN')
     : g.payer === S.payer);
-  return S.groups.map((g, i) => ({ g, i })).filter(({ g }) =>
-    cocokPayer(g) && (!spec || g.spec === spec) && (!day || g.days[day]) && (g._lc || g.name.toLowerCase()).includes(q));
+  const hasilTanggal = S.tanggal ? praktekPada_(S.tanggal) : null;
+  return S.groups.map((g, i) => ({ g, i })).filter(({ g, i }) =>
+    Object.keys(g.days).length &&
+    !SPEC_SEMBUNYI_.includes(String(g.spec || '').trim().toLowerCase()) &&
+    cocokPayer(g) && (!spec || g.spec === spec) &&
+    (!hasilTanggal || hasilTanggal[i] > 0) &&
+    (g._lc || g.name.toLowerCase()).includes(q));
 }
-/* Label poliklinik kartu: kanal AFYA yang menentukan, bukan payer
-   backend — klinik non-Padma tidak lagi berlabel Padma. */
-const labelPoli_ = g => g.payer === 'BPJS' ? 'Kamala — BPJS'
-  : (g.kanal === 'PADMA' || !g.kanal) ? 'Padma — Non BPJS' : 'Non BPJS';
+/* Satu label penjamin/kanal yang jelas: kanal menentukan.
+   Tanpa kanal (fallback backend): payer backend apa adanya. */
+const labelPoli_ = g => g.kanal === 'PADMA' ? 'Non BPJS · Padma'
+  : g.kanal === 'MOBILE_JKN' ? 'BPJS · Mobile JKN'
+  : (g.payer || '');
+const badgePayerClass_ = g => (g.kanal === 'MOBILE_JKN' || (!g.kanal && g.payer === 'BPJS'))
+  ? 'b-bpjs' : 'b-padma';
+const isJkn_ = g => g.kanal ? g.kanal === 'MOBILE_JKN' : g.payer === 'BPJS';
 const specKlinik_ = g => esc(g.spec) + (g.clinic ? ' · ' + esc(g.clinic) : '');
 function dayListHtml(g) {
   const today = DAYS[(new Date().getDay() + 6) % 7];
   return '<ul class="daylist">' + DAYS.map(d =>
-    `<li class="${d === today ? 'today' : ''}"><span>${d}${d === today ? ' (hari ini)' : ''}</span><span>${g.days[d] ? esc(g.days[d]) : '<span class="off">Tidak praktik</span>'}</span></li>`).join('') + '</ul>';
+    `<li class="${d === today ? 'today' : ''}"><span>${d}${d === today ? ' (hari ini)' : ''}</span><span>${g.days[d] ? esc(g.days[d]) : '<span class="off">Tidak praktek</span>'}</span></li>`).join('') + '</ul>';
 }
 function docCardHtml(g, i) {
-  const af = afyaDoctorFor(g.name);
-  /* Badge + teks keterangan status langsung di kartu (per nama dokter,
-     semua kliniknya) — keterangan tidak lagi hanya di dialog Detail. */
+  /* Badge penjamin/kanal (satu) + badge status ringkas. Tanpa badge kedua. */
   const badge = window.renderStatusKartu_ && window.AFYA_JADWAL
-    ? `<div class="afya-slot">${renderStatusKartu_({ name: g.name, payer: g.payer })}</div>` : '';
-  const kanal = g.kanal || (af && window.kanalDokter_ ? kanalDokter_(af) : (g.payer === 'BPJS' ? 'MOBILE_JKN' : null));
-  const isJkn = kanal ? kanal === 'MOBILE_JKN' : g.payer === 'BPJS';
+    ? `<div class="afya-slot">${renderStatusKartu_({ name: g.name, clinic: g.clinic || '' }, S.tanggal || undefined)}</div>` : '';
+  const jadwal = S.tanggal
+    ? `<div class="time">${esc(tglHariIndonesia_(S.tanggal))} · ${esc(jamWita_(jamPada_(g, i, S.tanggal)))}</div>`
+    : dayListHtml(g);
   return `
   <div class="card doc-card">
     <div class="doc"><div class="avatar ${avClass(g.name)}">${esc(initials(g.name))}</div><div class="info">
       <h3><button type="button" class="doc-name-btn" data-doc-open="${i}">${esc(g.name)}</button></h3>
       <div class="spec">${specKlinik_(g)}</div>
       <div class="badges">
-        <span class="badge ${g.payer === 'BPJS' ? 'b-warn' : 'b-padma'}">${labelPoli_(g)}</span>
-        ${kanal ? `<span class="badge ${kanal === 'PADMA' ? 'b-ok' : 'b-jkn'}">${kanal === 'PADMA' ? 'Bisa Booking' : 'Mobile JKN'}</span>` : ''}
+        <span class="badge ${badgePayerClass_(g)}">${esc(labelPoli_(g))}</span>
       </div>
       ${badge}
     </div></div>
-    ${dayListHtml(g)}
+    ${jadwal}
     <div class="doc-actions">
-      ${isJkn
+      ${isJkn_(g)
         ? `<button type="button" class="btn primary" data-jkn="1">Daftar via Mobile JKN</button>`
         : `<button type="button" class="btn primary" data-book="${i}">Booking</button>`}
       <button type="button" class="btn ghost" data-doc-open="${i}">Detail</button>
@@ -552,11 +721,15 @@ function docCardHtml(g, i) {
 }
 function renderDoctors() {
   const list = filteredGroups();
-  $('doctorCount').textContent = list.length + ' dokter ditemukan';
+  if ($('doctorCount')) $('doctorCount').textContent = S.tanggal
+    ? list.length + ' dokter praktek ' + tglHariIndonesia_(S.tanggal)
+    : list.length + ' dokter ditemukan';
+  updatePayerInfo_();
+  if (!$('docList')) return;
   $('docList').innerHTML = list.slice(0, S.docLimit).map(({ g, i }) => docCardHtml(g, i)).join('') ||
     (LOAD_FAILED ? '<p class="hint">Gagal memuat jadwal dokter. Periksa koneksi Anda, lalu muat ulang halaman.</p>'
-                 : '<p class="hint">Tidak ada dokter yang cocok dengan filter. Coba kata kunci atau filter lain.</p>');
-  $('doctorMore').style.display = list.length > S.docLimit ? '' : 'none';
+                 : '<p class="hint">' + (S.tanggal ? 'Tidak ada dokter praktek pada tanggal itu.' : 'Tidak ada dokter yang cocok. Coba filter lain.') + '</p>');
+  if ($('doctorMore')) $('doctorMore').style.display = list.length > S.docLimit ? '' : 'none';
   bindDocButtons($('docList'));
 }
 function bindDocButtons(root) {
@@ -567,21 +740,62 @@ function bindDocButtons(root) {
 }
 function renderPopDocs() {
   const el = $('popDocs'); if (!el) return;
-  const today = DAYS[(new Date().getDay() + 6) % 7];
-  const pop = S.groups.map((g, i) => ({ g, i })).filter(({ g }) => g.days[today]).slice(0, 4);
+  const hariIni = hariIniYmd_();
+  const hasil = praktekPada_(hariIni);
+  /* Hanya yang praktek hari ini (regular − TIDAK_PRAKTEK persis klinik
+     + BERUBAH_SEMENTARA hari ini). */
+  const pop = S.groups.map((g, i) => ({ g, i })).filter(({ g, i }) =>
+    Object.keys(g.days).length &&
+    !SPEC_SEMBUNYI_.includes(String(g.spec || '').trim().toLowerCase()) &&
+    (!hasil || hasil[i] > 0)).slice(0, 4);
   el.innerHTML = pop.length ? pop.map(({ g, i }) => `
     <div class="card"><div class="doc"><div class="avatar ${avClass(g.name)}">${esc(initials(g.name))}</div><div class="info">
       <h3>${esc(g.name)}</h3><div class="spec">${specKlinik_(g)}</div>
-      <div class="time">Hari ini · ${esc(g.days[today])} WITA</div>
-      <div class="badges"><span class="badge ${g.payer === 'BPJS' ? 'b-warn' : 'b-padma'}">${g.kanal === 'PADMA' ? 'Padma — Bisa Booking' : labelPoli_(g)}</span></div>
-      ${window.renderStatusKartu_ && window.AFYA_JADWAL ? `<div class="afya-slot">${renderStatusKartu_({ name: g.name, payer: g.payer })}</div>` : ''}
+      <div class="time">Hari ini · ${esc(jamWita_(jamPada_(g, i, hariIni)))}</div>
+      <div class="badges"><span class="badge ${badgePayerClass_(g)}">${esc(labelPoli_(g))}</span></div>
+      ${window.renderStatusKartu_ && window.AFYA_JADWAL ? `<div class="afya-slot">${renderStatusKartu_({ name: g.name, clinic: g.clinic || '' }, hariIni)}</div>` : ''}
     </div></div>
-    <div class="doc-actions">${(g.kanal ? g.kanal === 'MOBILE_JKN' : g.payer === 'BPJS')
-      ? '<button type="button" class="btn primary" data-jkn="1">Mobile JKN</button>'
+    <div class="doc-actions">${isJkn_(g)
+      ? '<button type="button" class="btn primary" data-jkn="1">Daftar via Mobile JKN</button>'
       : `<button type="button" class="btn primary" data-book="${i}">Booking</button>`}
       <button type="button" class="btn ghost" data-doc-open="${i}">Detail</button></div></div>`).join('')
-    : (LOAD_FAILED ? '<p class="hint">Gagal memuat jadwal dokter. Periksa koneksi Anda, lalu muat ulang halaman.</p>' : '<p class="hint">Tidak ada jadwal praktik hari ini.</p>');
+    : (LOAD_FAILED ? '<p class="hint">Gagal memuat jadwal dokter. Periksa koneksi Anda, lalu muat ulang halaman.</p>' : '<p class="hint">Tidak ada jadwal praktek hari ini.</p>');
   bindDocButtons(el);
+}
+
+/* ---------- Chip + input tanggal (sinkron dua arah) ---------- */
+let HORIZON_TOAST_ = '';
+function renderDateChips_() {
+  const input = $('doctorDate');
+  if (input && input.value !== S.tanggal) input.value = S.tanggal;
+  const wrap = $('dateChips'); if (!wrap) return;
+  wrap.querySelectorAll('button[data-tgl]').forEach(b => {
+    const v = b.dataset.tgl;
+    const aktif = v === '' ? !S.tanggal
+      : v === 'hari-ini' ? S.tanggal === hariIniYmd_()
+      : v === 'besok' ? S.tanggal === besokYmd_() : false;
+    b.classList.toggle('on', aktif);
+    b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+  });
+}
+function setTanggal_(ymd) {
+  S.tanggal = validYmd_(ymd) ? ymd : '';
+  S.docLimit = 24;
+  renderDateChips_();
+  const hint = hintHorizon_();
+  if (hint && HORIZON_TOAST_ !== S.tanggal) { HORIZON_TOAST_ = S.tanggal; toast(hint, 4000); }
+  if (!hint) HORIZON_TOAST_ = '';
+  renderDoctors();
+}
+function bindTanggal_() {
+  const input = $('doctorDate');
+  if (input) input.addEventListener('change', () => setTanggal_(input.value));
+  const wrap = $('dateChips');
+  if (wrap) wrap.querySelectorAll('button[data-tgl]').forEach(b =>
+    b.addEventListener('click', () => setTanggal_(
+      b.dataset.tgl === 'hari-ini' ? hariIniYmd_()
+        : b.dataset.tgl === 'besok' ? besokYmd_() : '')));
+  renderDateChips_();
 }
 
 /* ---------- Detail dokter & bagikan (seperti live: #dr=) ---------- */
@@ -608,9 +822,9 @@ function openDoctor(i) {
   $('docTitle').textContent = g.name;
   $('docSub').textContent = g.spec + (g.clinic ? ' · ' + g.clinic : '') + ' · ' + labelPoli_(g);
   $('docBody').innerHTML = dayListHtml(g);
-  $('docBookBtn').textContent = (g.kanal ? g.kanal === 'MOBILE_JKN' : g.payer === 'BPJS') ? 'Daftar via Mobile JKN' : 'Booking Dokter Ini';
+  $('docBookBtn').textContent = isJkn_(g) ? 'Daftar via Mobile JKN' : 'Booking Dokter Ini';
   openSheet('sheetDokter');
-  if (window.tampilkanStatusDokter) tampilkanStatusDokter(g.name);
+  if (window.tampilkanStatusDokter) tampilkanStatusDokter(g.name, g.clinic || '');
 }
 function shareDoctor(i) {
   const g = S.groups[i]; if (!g) return;
@@ -650,12 +864,12 @@ function openJKN() {
 /* ---------- Booking dokter (format live + integrasi AFYA) ---------- */
 function bookDoctor(i) {
   const g = S.groups[i]; if (!g) return;
-  if (g.kanal ? g.kanal === 'MOBILE_JKN' : g.payer === 'BPJS') { openJKN(); return; }
+  if (isJkn_(g)) { openJKN(); return; }
   BOOK = g;
   $('bkSpec').value = g.spec;
   $('bkDoc').value = g.name;
   $('bkDate').min = new Date().toISOString().slice(0, 10);
-  $('bkDays').textContent = 'Jadwal praktik: ' + (DAYS.filter(d => g.days[d]).map(d => d + ' ' + g.days[d]).join(', ') || '-');
+  $('bkDays').textContent = 'Jadwal praktek: ' + (DAYS.filter(d => g.days[d]).map(d => d + ' ' + g.days[d]).join(', ') || '-');
   staffRadios($('bookStaff'), 'booking', 'bstaff');
   closeSheets(); openSheet('sheetBooking');
   setTimeout(() => $('bkName').focus(), 350);
@@ -665,7 +879,7 @@ function sendBooking(ev) {
   if (!BOOK) return;
   const staff = pickedStaff('booking', 'bstaff');
   const d = new Date($('bkDate').value + 'T00:00:00');
-  if (!BOOK.days[DAYS[(d.getDay() + 6) % 7]] && !confirm('Dokter tidak praktik pada hari tersebut. Tetap lanjutkan?')) return;
+  if (!BOOK.days[DAYS[(d.getDay() + 6) % 7]] && !confirm('Dokter tidak praktek pada hari tersebut. Tetap lanjutkan?')) return;
   const tgl = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const msg = S.set.greeting_booking + ' ' + staff.label + ' saya mau Booking Dokter dengan Rincian Sebagai Berikut :\nNama Pasien : ' +
     $('bkName').value.trim() + '\nAlamat : ' + $('bkAddr').value.trim() + '\nSpesialisasi : ' + $('bkSpec').value +
@@ -779,7 +993,7 @@ async function gpsAmb() {
     const a = pos.coords.accuracy;
     if (a <= best) { best = a; setAmb(pos.coords.latitude, pos.coords.longitude, a, true); }
     if (a <= 15 || Date.now() - t0 > 20000) { stopGps(); revGeo(); $('gpsBtn').textContent = 'Ambil Titik GPS Saya'; }
-  }, () => { stopGps(); $('gpsBtn').textContent = 'Ambil Titik GPS Saya'; toast('Lokasi tidak bisa diakses. Izinkan akses lokasi di peramban/pengaturan HP, atau tandai di peta.', 4000); },
+  }, () => { stopGps(); $('gpsBtn').textContent = 'Ambil Titik GPS Saya'; toast('Lokasi tidak bisa diakses. Izinkan akses lokasi, atau tandai di peta.', 4000); },
     { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
   setTimeout(() => { if (AM.watch != null) { stopGps(); revGeo(); $('gpsBtn').textContent = 'Ambil Titik GPS Saya'; } }, 21000);
 }
@@ -803,7 +1017,7 @@ function sendAmb(ev) {
     '\nNama Pasien : ' + v('aPat') + '\nNo. HP : ' + v('aTel') + '\nKeperluan : ' + $('aNeed').value +
     '\nAlamat Jemput : ' + v('aAddr') + '\nTujuan : ' + (v('aDest') || 'RS Hermina Balikpapan') + '\nTitik Lokasi (tap untuk navigasi) : ' + titik;
   window.open(waLink(staff.number, msg), '_blank', 'noopener');
-  if (lat == null) toast('Terkirim tanpa titik peta. Kirim juga lokasi langsung lewat WhatsApp bila bisa.', 4000);
+  if (lat == null) toast('Terkirim tanpa titik peta.', 4000);
   logLead(v('aName'), 'Ambulans: ' + $('aNeed').value, 'Pasien: ' + v('aPat') + ' | HP: ' + v('aTel') + ' | Alamat: ' + v('aAddr') +
     ' | Peta: ' + (lat == null ? '-' : lat.toFixed(6) + ',' + lon.toFixed(6)) + ' | Petugas: ' + staff.label);
 }
@@ -1077,7 +1291,7 @@ function routeFromHash() {
    Migrasi nilai lama: natal/minang/dayak/jawa -> terang, tahunbaru -> gelap;
    kunci lama hm_skin/hm_theme dipetakan sama; tanpa kunci mengikuti
    prefers-color-scheme. Logika yang sama berjalan di skrip head index.html. */
-const THEME_META = { 'terang': '#f4f8f5', 'gelap': '#222624' };
+const THEME_META = { 'terang': '#f4f8f5', 'gelap': '#000000' }; /* gelap AMOLED */
 const THEME_NAMES = ['terang', 'gelap'];
 const THEME_MIGRATE = { 'natal': 'terang', 'minang': 'terang', 'dayak': 'terang', 'jawa': 'terang', 'tahunbaru': 'gelap' };
 const SKIN_MIGRATE = { 'natal': 'terang', 'tahun-baru': 'gelap', 'minangkabau': 'terang', 'dayak': 'terang' };
@@ -1175,16 +1389,32 @@ async function pollNotif() {
   nRender();
 }
 async function askNotif() {
-  if (!('Notification' in window)) return toast('Peramban ini belum mendukung notifikasi.');
-  const p = await Notification.requestPermission();
+  if (!('Notification' in window)) { toast('Peramban ini belum mendukung notifikasi.'); return 'unsupported'; }
+  let p = Notification.permission;
+  try { p = await Notification.requestPermission(); } catch (e) {}
+  try { localStorage.setItem('hm_notif_permission', p); } catch (e) {}
   toast(p === 'granted' ? 'Notifikasi diaktifkan.' : 'Notifikasi tidak diizinkan.');
-  if (p === 'granted') {
+  if (p === 'granted' && 'serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.ready;
-      if (reg.periodicSync) await reg.periodicSync.register('hm-notif', { minInterval: 6 * 3600 * 1000 });
+      if (reg.periodicSync) {
+        try { await reg.periodicSync.register('hm-notif', { minInterval: 6 * 3600 * 1000 }); } catch (e) {}
+      }
+      /* Push hanya bila kunci VAPID publik memang terisi — jangan
+         mengarang kunci. Default kosong: cukup izin + periodic sync. */
+      const vapid = typeof window.HM_VAPID_PUBLIC === 'string' ? window.HM_VAPID_PUBLIC.trim() : '';
+      if (vapid && reg.pushManager) {
+        const raw = atob(vapid.replace(/-/g, '+').replace(/_/g, '/') +
+          '='.repeat((4 - vapid.length % 4) % 4));
+        const key = Uint8Array.from(raw, c => c.charCodeAt(0));
+        await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        try { localStorage.setItem('hm_push_subscribed', '1'); } catch (e) {}
+      }
     } catch (e) {}
   }
   nRender();
+  refreshPwaPrompt_();
+  return p;
 }
 function closeNotif() {
   $('notifPanel').classList.remove('show');
@@ -1204,16 +1434,57 @@ function toggleNotif() {
   }
 }
 
-/* ---------- Pasang aplikasi (PWA) ---------- */
+/* ---------- Pasang aplikasi (PWA) + kartu ajakan ---------- */
 let DEF = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function instShow() {
-  const hide = standalone() || !DEF;
-  $('btnInstall').style.display = hide ? 'none' : '';
+  const btn = $('btnInstall');
+  if (btn) btn.style.display = (standalone() || !DEF) ? 'none' : '';
+  refreshPwaPrompt_();
 }
 async function installApp() {
-  if (DEF) { DEF.prompt(); const c = await DEF.userChoice; if (c.outcome === 'accepted') DEF = null; instShow(); }
-  else toast('Gunakan menu peramban → "Tambahkan ke Layar Utama" untuk memasang aplikasi.', 4000);
+  if (standalone()) { toast('Aplikasi sudah terpasang.'); refreshPwaPrompt_(); return; }
+  if (DEF) {
+    DEF.prompt();
+    const c = await DEF.userChoice;
+    if (c.outcome === 'accepted') DEF = null;
+    instShow();
+  } else toast('Menu peramban → "Tambahkan ke Layar Utama".', 4000);
+  refreshPwaPrompt_();
+}
+/* Kartu #pwaPrompt: sopan — hanya bila belum standalone, ada yang bisa
+   ditawarkan (install prompt / izin notifikasi belum granted), tidak
+   baru ditutup (<14 hari), dan setelah interaksi pertama / 8 detik. */
+let PWA_DUE_ = false;
+function refreshPwaPrompt_() {
+  const card = $('pwaPrompt'); if (!card) return;
+  const notifDidukung = 'Notification' in window;
+  const notifBeres = notifDidukung && Notification.permission === 'granted';
+  const installBeres = !!standalone();
+  const installBtn = $('pwaInstallBtn'), notifBtn = $('pwaNotifBtn');
+  if (installBtn) installBtn.hidden = installBeres;
+  if (notifBtn) notifBtn.hidden = !notifDidukung || notifBeres;
+  let dismissed = 0;
+  try { dismissed = +localStorage.getItem('hm_pwa_dismissed') || 0; } catch (e) {}
+  const baruDitutup = dismissed && (Date.now() - dismissed) < 14 * 24 * 3600 * 1000;
+  const adaTawaran = !!DEF || (notifDidukung && !notifBeres);
+  card.hidden = !(PWA_DUE_ && !installBeres && adaTawaran && !baruDitutup &&
+    !(installBeres && notifBeres));
+}
+function initPwaPrompt_() {
+  const card = $('pwaPrompt'); if (!card) return;
+  const close = $('pwaClose'), installBtn = $('pwaInstallBtn'), notifBtn = $('pwaNotifBtn');
+  if (close) close.addEventListener('click', () => {
+    try { localStorage.setItem('hm_pwa_dismissed', String(Date.now())); } catch (e) {}
+    card.hidden = true;
+  });
+  if (installBtn) installBtn.addEventListener('click', installApp);
+  if (notifBtn) notifBtn.addEventListener('click', askNotif);
+  const due = () => { if (!PWA_DUE_) { PWA_DUE_ = true; refreshPwaPrompt_(); } };
+  document.addEventListener('pointerdown', due, { once: true, passive: true });
+  document.addEventListener('keydown', due, { once: true });
+  setTimeout(due, 8000);
+  refreshPwaPrompt_();
 }
 
 /* ---------- Admin (alur live: login, adminList, adminSave, adminDelete, adminColumn, adminUpload, adminSyncDoctors, adminStats) ---------- */
@@ -1221,7 +1492,7 @@ const ADM = {
   'Promos': { t: 'Promo', help: 'Highlight karusel di halaman depan. Gambar rasio 4:5. Rincian: satu poin per baris.', cols: ['title', 'category', 'discountDetails', 'isActive'], f: [['title', 'Judul highlight', 'text'], ['category', 'Kategori', 'sel:Promo,Layanan Kamar,Program Unggulan,Fasilitas,Info'], ['description', 'Deskripsi singkat', 'area'], ['details', 'Rincian (satu poin per baris)', 'area6'], ['discountDetails', 'Keterangan singkat', 'text'], ['price', 'Harga (Rp, opsional)', 'num'], ['bannerUrl', 'Gambar highlight (URL atau unggah)', 'img'], ['startDate', 'Mulai (kosong = selalu tampil)', 'date'], ['endDate', 'Berakhir', 'date'], ['isActive', 'Tampilkan di website', 'bool']] },
   'MCU': { t: 'Paket MCU', help: 'Rincian pemeriksaan: satu per baris.', cols: ['name', 'category', 'total', 'isActive'], f: [['name', 'Nama paket', 'text'], ['category', 'Kategori', 'text'], ['items', 'Rincian pemeriksaan (satu per baris)', 'area10'], ['total', 'Total (Rp)', 'num'], ['isActive', 'Tampilkan di website', 'bool']] },
   'Packages': { t: 'Paket Layanan', help: 'Baris rincian yang berakhiran titik dua (:) tampil sebagai sub-judul. Pilihan harga: NAMA|HARGA, satu per baris.', cols: ['name', 'category', 'isActive'], f: [['name', 'Nama paket', 'text'], ['category', 'Kategori', 'text'], ['description', 'Deskripsi singkat', 'area'], ['details', 'Rincian (satu poin per baris)', 'area10'], ['options', 'Pilihan & harga (NAMA|HARGA per baris)', 'area6'], ['terms', 'Syarat dan ketentuan (per baris)', 'area6'], ['note', 'Catatan', 'text'], ['isActive', 'Tampilkan di website', 'bool']] },
-  'Doctors': { t: 'Jadwal Dokter', help: 'Diisi otomatis dari website Hermina (tiap jam, atau tombol Sinkronkan). Ubahan manual akan tertimpa kecuali Pengaturan doctor_sync diisi off.', cols: ['name', 'specialization', 'day', 'schedule', 'payer'], f: [['name', 'Nama dokter', 'text'], ['specialization', 'Spesialisasi', 'text'], ['day', 'Hari', 'sel:' + DAYS.join(',')], ['schedule', 'Jam praktik (mis. 09.00-12.00)', 'text'], ['payer', 'Poliklinik', 'sel:Non BPJS,BPJS'], ['photoUrl', 'URL foto (opsional)', 'url']] },
+  'Doctors': { t: 'Jadwal Dokter', help: 'Diisi otomatis dari website Hermina (tiap jam, atau tombol Sinkronkan). Ubahan manual akan tertimpa kecuali Pengaturan doctor_sync diisi off.', cols: ['name', 'specialization', 'day', 'schedule', 'payer'], f: [['name', 'Nama dokter', 'text'], ['specialization', 'Spesialisasi', 'text'], ['day', 'Hari', 'sel:' + DAYS.join(',')], ['schedule', 'Jam praktek (mis. 09.00-12.00)', 'text'], ['payer', 'Poliklinik', 'sel:Non BPJS,BPJS'], ['photoUrl', 'URL foto (opsional)', 'url']] },
   'Contacts': { t: 'Kontak WhatsApp', help: 'Petugas yang dihubungi pasien. Pilih keperluannya. Maksimal 10 kontak, minimal 1 aktif.', cols: ['label', 'number', 'purposes', 'isActive'], f: [['label', 'Nama petugas', 'text'], ['number', 'Nomor WhatsApp (08... atau 62...)', 'text'], ['purposes', 'Untuk keperluan', 'multi'], ['isActive', 'Aktif', 'bool']] },
   'Tarif': { t: 'Tarif Harga', help: 'Database harga untuk pertanyaan pasien (harga angka saja). Hanya yang Aktif yang dijawab ke pasien.', cols: ['name', 'category', 'price', 'isActive'], f: [['name', 'Nama layanan/tindakan', 'text'], ['category', 'Kategori', 'text'], ['price', 'Harga (Rp)', 'num'], ['note', 'Catatan (syarat, keterangan)', 'area'], ['isActive', 'Aktif (boleh dijawab)', 'bool']] },
   'Notifs': { t: 'Notifikasi', help: 'Pemberitahuan di lonceng website. Terisi otomatis saat promo/paket/tarif diubah; tambah manual untuk fitur baru.', cols: ['title', 'body', 'date', 'isActive'], f: [['title', 'Judul', 'text'], ['body', 'Isi singkat', 'area'], ['isActive', 'Tampilkan', 'bool']] },
@@ -1408,7 +1679,7 @@ async function colOp(op) {
 async function syncDoctors() {
   const btn = $('adminSync');
   btn.disabled = true;
-  toast('Menyinkronkan jadwal dokter dari website Hermina (sekitar 1 menit)...', 5000);
+  toast('Menyinkronkan jadwal dokter…', 5000);
   try {
     const r = await apiPost({ action: 'adminSyncDoctors', token: S.token });
     toast(r.success ? r.message : 'Gagal: ' + r.error, 6000);
@@ -1529,6 +1800,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); DEF = e; instShow(); });
   window.addEventListener('appinstalled', () => { DEF = null; instShow(); });
   instShow();
+  initPwaPrompt_();
   $('scrim').addEventListener('click', () => closeSheets());
   document.addEventListener('keydown', sheetKeydown);
   document.querySelectorAll('.sheet .grab').forEach(g => g.addEventListener('click', () => closeSheets()));
@@ -1553,7 +1825,7 @@ document.addEventListener('DOMContentLoaded', () => {
   /* jadwal */
   $('jadwalSearch').addEventListener('input', debounce(() => { S.docLimit = 24; renderDoctors(); }));
   $('doctorSpec').addEventListener('change', () => { S.docLimit = 24; renderDoctors(); });
-  $('doctorDay').addEventListener('change', () => { S.docLimit = 24; renderDoctors(); });
+  bindTanggal_(); hookEngine_();
   $('doctorMore').addEventListener('click', () => { S.docLimit += 24; renderDoctors(); });
   $('bookForm').addEventListener('submit', sendBooking);
   $('docBookBtn').addEventListener('click', () => { const i = DOC_OPEN; closeSheets(); if (i >= 0) bookDoctor(i); });
@@ -1581,7 +1853,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('ambForm').addEventListener('submit', sendAmb);
   $('gpsBtn').addEventListener('click', gpsAmb);
   $('ambMapBtn').addEventListener('click', () => {
-    if (AM.lat == null) { initMap(); toast('Peta dibuka — ketuk peta atau ambil titik GPS untuk menandai lokasi jemput.'); return; }
+    if (AM.lat == null) { initMap(); toast('Peta dibuka — tandai lokasi jemput.'); return; }
     window.open('https://www.google.com/maps?q=' + AM.lat.toFixed(6) + ',' + AM.lon.toFixed(6), '_blank', 'noopener');
   });
   /* inisialisasi peta ambulans saat halaman bantuan pertama dibuka */
@@ -1620,5 +1892,5 @@ document.addEventListener('DOMContentLoaded', () => {
     AFYA_GAGAL = true;
     renderJadwalUpdate();
   });
-  setTimeout(() => { if (/^#dr=/.test(location.hash)) { toast('Jadwal dokter tidak ditemukan. Mungkin sudah diperbarui.', 3000); history.replaceState(null, '', location.pathname + location.search); } }, 15000);
+  setTimeout(() => { if (/^#dr=/.test(location.hash)) { toast('Jadwal dokter tidak ditemukan.', 3000); history.replaceState(null, '', location.pathname + location.search); } }, 15000);
 });

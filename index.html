@@ -4,16 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f4f8f5" />
-    <meta name="description" content="Katalog RS Hermina Balikpapan — jadwal dokter, paket MCU & layanan, booking Padma. (Situs demo tampilan baru)" />
+    <meta name="description" content="Katalog RS Hermina Balikpapan — jadwal dokter, paket MCU &amp; layanan, dan booking klinik Padma." />
     <link rel="icon" id="faviconLink" href="icon-192.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <!-- defer: app.js & jadwal-afya.js diunduh paralel saat HTML diparse,
          dieksekusi berurutan (app dulu, jadwal sesudahnya) sebelum DOMContentLoaded -->
+    <script defer src="jadwal-engine.js"></script>
     <script defer src="app.js"></script>
     <script defer src="jadwal-afya.js"></script>
-    <title>Katalog RS Hermina Balikpapan — Demo Tampilan Baru</title>
-    <script>try{var TH={terang:'#f4f8f5',gelap:'#222624'};var MG={natal:'terang',minang:'terang',dayak:'terang',jawa:'terang',tahunbaru:'gelap'};var v=localStorage.getItem('hm_theme2');if(v&&MG[v])v=MG[v];if(!TH[v]){var sk=localStorage.getItem('hm_skin'),sm={natal:'terang','tahun-baru':'gelap',minangkabau:'terang',dayak:'terang'};if(sk&&sm[sk])v=sm[sk];else if(localStorage.getItem('hm_theme')==='dark')v='gelap';else if(!localStorage.getItem('hm_theme')&&matchMedia('(prefers-color-scheme: dark)').matches)v='gelap';else v='terang';}try{localStorage.setItem('hm_theme2',v)}catch(e){}document.documentElement.setAttribute('data-theme',v);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=TH[v];}catch(e){document.documentElement.setAttribute('data-theme','terang')}</script>
+    <title>Katalog RS Hermina Balikpapan</title>
+    <script>try{var TH={terang:'#f4f8f5',gelap:'#000000'};var MG={natal:'terang',minang:'terang',dayak:'terang',jawa:'terang',tahunbaru:'gelap'};var v=localStorage.getItem('hm_theme2');if(v&&MG[v])v=MG[v];if(!TH[v]){var sk=localStorage.getItem('hm_skin'),sm={natal:'terang','tahun-baru':'gelap',minangkabau:'terang',dayak:'terang'};if(sk&&sm[sk])v=sm[sk];else if(localStorage.getItem('hm_theme')==='dark')v='gelap';else if(!localStorage.getItem('hm_theme')&&matchMedia('(prefers-color-scheme: dark)').matches)v='gelap';else v='terang';}try{localStorage.setItem('hm_theme2',v)}catch(e){}document.documentElement.setAttribute('data-theme',v);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=TH[v];}catch(e){document.documentElement.setAttribute('data-theme','terang')}</script>
     <style>
 :root{color-scheme:light;--green:#0a7a4b;--green-deep:#065c38;--green-soft:rgba(10,122,75,.10);--blue:#0066d6;--blue-soft:rgba(0,102,214,.10);--ink:#202b25;--ink-2:#42504a;--ink-3:#5a6a62;--surface:#fbfdfb;--surface-2:#f1f6f2;--stroke:rgba(23,51,38,.10);--stroke-strong:rgba(23,51,38,.18);--card:#fbfdfb;--amber-bg:#fff4d6;--amber-ink:#8a5b00;--red-bg:#ffe3e0;--red-ink:#a1261c;--red:#d92d20;--green-bg:#dcf5e7;--radius:12px;--shadow:0 1px 2px rgba(23,51,38,.05),0 4px 14px rgba(23,51,38,.07);--shadow-lg:0 2px 6px rgba(23,51,38,.10),0 16px 40px rgba(23,51,38,.16);--edge:inset 0 1px 0 rgba(255,255,255,.65);--body-bg:linear-gradient(180deg,#f6faf7,#eef4f0 55%,#e9f1ec);--header-bg:linear-gradient(180deg,#f7faf8,#f1f6f2);--header-shadow:0 6px 18px rgba(23,51,38,.05);--tabbar-shadow:0 -8px 24px rgba(23,51,38,.06);--scroll-thumb:rgba(90,106,98,.45);--select-bg:rgba(10,122,75,.22);--font:"Segoe UI Variable Text","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;/* Sistem gerak Fluent (hm-v21): mikro 140-180ms, standar 260-320ms, besar 380-450ms.
            Easing decelerate Fluent; pill tab overshoot sangat tipis; karusel ease-in-out Fluent.
@@ -1193,13 +1194,212 @@ nav.tabbar button:active svg{transform:scale(.92)}
   .spgdt::after,.sheet.show .btn.primary::after,#bellBtn.hm-ring svg,.bell-n.hm-pop,.skel-card{animation:none!important}
   .car-dots span.on{transform:none;width:20px}
 }
+
+/* ================= hm-v25: redesign rapi, glass+3D soft, AMOLED =================
+   Skala spasi 4/8/12/16/24/32. Blur HANYA header/tabbar/sheet/toast/panel
+   kecil (RAM 2GB); daftar panjang (.doc-card) tanpa blur. */
+:root{--radius:16px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+  --card-grad:linear-gradient(180deg,#ffffff,#f7faf8);--edge-b:inset 0 -1px 0 rgba(23,51,38,.05);
+  --bar-acrylic:rgba(250,252,250,.84);--sheet-glass:rgba(251,253,251,.90);
+  --badge-libur-bg:#fde8e8;--badge-libur-ink:#9b1c1c;--badge-berubah-bg:#fef3c7;--badge-berubah-ink:#92400e;
+  --badge-permanen-bg:#dbeafe;--badge-permanen-ink:#1e40af;--badge-praktek-bg:#def7ec;--badge-praktek-ink:#03543f;
+  --badge-jkn-bg:#e0e7ff;--badge-jkn-ink:#3730a3}
+html[data-theme='gelap']{--green:#4cc98d;--green-deep:#7fe3b8;--green-soft:rgba(76,201,141,.14);
+  --blue:#7db8ff;--blue-soft:rgba(125,184,255,.14);--ink:#e8ece9;--ink-2:#c3ccc6;--ink-3:#9fb0a5;
+  --surface:#121614;--surface-2:#1a1f1c;--card:#121614;--stroke:rgba(232,236,233,.10);--stroke-strong:rgba(232,236,233,.20);
+  --amber-bg:#3a2c10;--amber-ink:#ffd97a;--red-bg:#3a1719;--red-ink:#ffb4ab;--red:#ff6b5e;--green-bg:#0e2e22;
+  --shadow:0 1px 2px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.45);--shadow-lg:0 2px 6px rgba(0,0,0,.60),0 18px 44px rgba(0,0,0,.65);
+  --edge:inset 0 1px 0 rgba(255,255,255,.08);--edge-b:inset 0 -1px 0 rgba(0,0,0,.45);
+  --card-grad:linear-gradient(180deg,#161a18,#101312);--body-bg:#000000;
+  --header-bg:rgba(5,7,6,.88);--header-shadow:0 6px 18px rgba(0,0,0,.55);--tabbar-shadow:0 -8px 24px rgba(0,0,0,.60);
+  --scroll-thumb:rgba(159,176,165,.40);--select-bg:rgba(76,201,141,.35);--accent:#4cc98d;--accent-deep:#7fe3b8;
+  --accent-soft:rgba(76,201,141,.14);--tabon-ink:#7fe3b8;--tabon-bg:rgba(76,201,141,.16);
+  --sheet-bg:#101312;--tabbar-bg:#050706;--tabbar-border:rgba(232,236,233,.12);
+  --bar-acrylic:rgba(5,7,6,.82);--sheet-glass:rgba(16,19,18,.88);
+  --badge-libur-bg:#3a1719;--badge-libur-ink:#ffb4ab;--badge-berubah-bg:#3a2c10;--badge-berubah-ink:#ffd97a;
+  --badge-permanen-bg:#16283f;--badge-permanen-ink:#a8c8ff;--badge-praktek-bg:#0e2e22;--badge-praktek-ink:#7fe3b8;
+  --badge-jkn-bg:#232347;--badge-jkn-ink:#c3c8ff}
+html[data-theme='gelap'] body{background:#000000}
+
+/* --- Anti teks keluar shape --- */
+html,body{overflow-x:clip}
+body{font-size:15px;line-height:1.55}
+:where(.app,.sheet,nav.tabbar) :where(div,section,main,span,p,h1,h2,h3,li,button,a,label){min-width:0}
+img,svg,iframe,video{max-width:100%}
+h1,h2,h3,p,li,summary,.sub,.hint,.sheet-sub,.proto-note,.count-line,.updated-line{overflow-wrap:break-word}
+a,button,.badge,.afya-badge,.chip,.spec,.staff-meta,.topbar .tt b,.topbar .tt span,table.admin td{overflow-wrap:anywhere}
+p{margin:0}
+
+/* --- Hierarki & spasi --- */
+.greet{font-size:clamp(24px,6.5vw,34px);line-height:1.18;margin:var(--sp-5) 0 var(--sp-2)}
+.page-title{font-size:clamp(24px,6vw,30px);line-height:1.18;margin:var(--sp-5) 0 var(--sp-2)}
+.sub{font-size:14.5px;line-height:1.6;color:var(--ink-2);margin:0;max-width:65ch}
+.hint{font-size:12.5px;line-height:1.55;margin:var(--sp-2) 0 0}
+h2.sec{font-size:18px;line-height:1.3;margin:0 0 var(--sp-3);flex-wrap:wrap;align-items:center}
+.page>section{margin-top:var(--sp-6)}
+#page-paket>section{margin-top:var(--sp-5)}
+footer.foot{margin-top:var(--sp-6);line-height:1.65}
+.card,.panel-card{padding:18px;border-radius:var(--radius);margin-bottom:var(--sp-3)}
+.card h3,.panel-card h3{font-size:16.5px;line-height:1.35;margin:0 0 var(--sp-1)}
+.spec{font-size:13px;line-height:1.5;color:var(--ink-3)}
+.price{font-variant-numeric:tabular-nums}
+@media(max-width:480px){.card,.panel-card{padding:16px}}
+
+/* --- Glass + 3D soft (tanpa blur di daftar) --- */
+.card,.panel-card,details.faq,.quick button,.chart-wrap,.skin-opt,.skel-card{
+  background:var(--card-grad);border:1px solid var(--stroke);
+  box-shadow:var(--shadow),var(--edge),var(--edge-b)}
+.doc-card,#docList .card,#mcuGrid>.card,#pkgGrid>.card{backdrop-filter:none;-webkit-backdrop-filter:none}
+.wa-card,.emg-card{border-radius:var(--radius);padding:20px}
+header.topbar{background:var(--header-bg);box-shadow:var(--header-shadow)}
+nav.tabbar{background:var(--tabbar-bg)}
+.sheet{background:var(--sheet-bg);border-radius:20px 20px 0 0;border-top:1px solid var(--stroke);
+  box-shadow:var(--shadow-lg),var(--edge);padding:12px 20px calc(22px + env(safe-area-inset-bottom))}
+.sheet h3{font-size:20px;line-height:1.25}
+.sheet .sheet-sub{margin:6px 0 var(--sp-4);line-height:1.55}
+.toast{background:rgba(16,24,20,.92);border:1px solid rgba(255,255,255,.14);border-radius:14px;overflow-wrap:anywhere}
+.notif-panel{background:var(--sheet-bg);border:1px solid var(--stroke);border-radius:var(--radius);
+  box-shadow:var(--shadow-lg),var(--edge);padding:18px;margin-top:var(--sp-3)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header.topbar,nav.tabbar{background:var(--bar-acrylic);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+  .sheet,.notif-panel{background:var(--sheet-glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+  .toast{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+}
+@media (prefers-reduced-transparency:reduce){
+  header.topbar,nav.tabbar,.sheet,.notif-panel,.toast{-webkit-backdrop-filter:none;backdrop-filter:none}
+  header.topbar,nav.tabbar{background:var(--tabbar-bg)} .sheet,.notif-panel{background:var(--sheet-bg)}
+}
+@media(hover:hover) and (pointer:fine){
+  .card:hover,.panel-card:hover{transform:translateY(-2px);
+    box-shadow:0 2px 4px rgba(23,51,38,.07),0 14px 30px rgba(23,51,38,.13),var(--edge),var(--edge-b)}
+  html[data-theme='gelap'] .card:hover,html[data-theme='gelap'] .panel-card:hover{
+    box-shadow:0 2px 4px rgba(0,0,0,.55),0 14px 30px rgba(0,0,0,.60),var(--edge),var(--edge-b)}
+}
+@media (prefers-reduced-motion:reduce){.card:hover,.panel-card:hover,.quick button:hover{transform:none}}
+
+/* --- Tombol & chip: teks panjang membungkus, target >=44px --- */
+.btn{height:auto;min-height:48px;padding:12px 18px;border-radius:12px;line-height:1.35;
+  white-space:normal;text-align:center}
+.btn svg{flex:none}
+.chip{height:auto;min-height:40px;padding:8px 14px;line-height:1.35;white-space:normal;text-align:center}
+.chip.on{background:#0a7a4b;color:#ffffff;border-color:transparent}
+.util button,.util a{height:auto;min-height:44px;padding:10px;line-height:1.3;white-space:normal;text-align:center}
+.quick button{line-height:1.3;white-space:normal;text-align:center}
+.menu-list button{white-space:normal;text-align:left;line-height:1.4}
+nav.tabbar button{flex:1 1 0;min-width:0;white-space:normal;line-height:1.25;text-align:center}
+.doc-actions{flex-wrap:wrap}
+.doc-actions .btn{flex:1 1 140px}
+@media(max-width:380px){.quick button{font-size:11.5px;padding:12px 2px 10px}}
+
+/* --- Header mobile tidak sesak --- */
+.topbar .tt b{line-height:1.2}
+.topbar .tt span{line-height:1.35}
+@media(max-width:560px){
+  header.topbar{gap:7px;padding:10px 12px}
+  .mark img{height:38px}
+  .topbar .tt b{font-size:14px}
+  .topbar .tt span{font-size:11px}
+  .pill-proto{font-size:9.5px;padding:4px 7px;letter-spacing:.02em}
+  .skin-btn{padding:0 9px}
+  .skin-btn span{display:none}
+}
+.demo-banner{border-radius:14px;align-items:center;padding:12px 14px;margin:var(--sp-3) 0 var(--sp-1)}
+.demo-banner span{min-width:0;overflow-wrap:anywhere}
+.spgdt span{min-width:0}
+.spgdt b,.spgdt small{overflow-wrap:anywhere;line-height:1.35}
+
+/* --- Form --- */
+.field{margin-bottom:var(--sp-3)}
+.field label,.fld-label{font-size:13px;line-height:1.4;margin:0 0 6px}
+.field input,.field select,.field textarea{height:auto;min-height:48px;border-radius:12px;
+  padding:11px 12px;max-width:100%;min-width:0;line-height:1.4}
+.field textarea{min-height:84px}
+.filter-row{gap:var(--sp-3);margin-top:var(--sp-3)}
+.filter-row>*{min-width:0}
+@media(max-width:419px){.filter-row{grid-template-columns:1fr}}
+.searchbar{border-radius:14px;min-height:52px;margin-top:var(--sp-4);background:var(--surface)}
+.searchbar input{height:50px}
+.updated-line{border-radius:12px;padding:10px 14px;margin-top:var(--sp-4)}
+.updated-line span{min-width:0;overflow-wrap:anywhere}
+html[data-theme='gelap'] .field input,html[data-theme='gelap'] .field select,html[data-theme='gelap'] .field textarea{
+  background:#0c0f0e;border-color:rgba(232,236,233,.16)}
+html[data-theme='gelap'] .searchbar{background:#121614}
+html[data-theme='gelap'] .searchbar input{background:transparent}
+html[data-theme='gelap'] .btn.ghost{background:#161a18;border-color:var(--stroke-strong);color:var(--ink)}
+html[data-theme='gelap'] .icon-btn,html[data-theme='gelap'] .skin-btn{background:#121614}
+html[data-theme='gelap'] .util .emg{background:#3a1719;color:#ffb4ab}
+html[data-theme='gelap'] .chip{background:#121614}
+html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
+
+/* --- Badge status AFYA + label kanal (dipakai jadwal-afya.js, tanpa inline) --- */
+.badges,.afya-slot{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.afya-slot{margin-top:var(--sp-2)}
+.badge,.afya-badge{display:inline-flex;align-items:center;gap:5px;max-width:100%;white-space:normal;
+  overflow-wrap:anywhere;line-height:1.35;font-size:11.5px;font-weight:700;padding:5px 10px;
+  border-radius:999px;border:1px solid transparent;vertical-align:middle}
+.afya-badge{background:var(--surface-2);color:var(--ink-2)}
+.afya-badge-libur{background:var(--badge-libur-bg);color:var(--badge-libur-ink)}
+.afya-badge-berubah{background:var(--badge-berubah-bg);color:var(--badge-berubah-ink)}
+.afya-badge-permanen{background:var(--badge-permanen-bg);color:var(--badge-permanen-ink)}
+.afya-badge-praktek{background:var(--badge-praktek-bg);color:var(--badge-praktek-ink)}
+.afya-badge-jkn,.badge.b-bpjs{background:var(--badge-jkn-bg);color:var(--badge-jkn-ink)}
+.badge.b-padma{background:#0a7a4b;color:#ffffff}
+.badge.b-ok{background:var(--badge-praktek-bg);color:var(--badge-praktek-ink)}
+.badge.b-warn{background:var(--badge-berubah-bg);color:var(--badge-berubah-ink)}
+.badge.b-jkn{background:var(--badge-jkn-bg);color:var(--badge-jkn-ink)}
+.afya-note{display:block;flex:1 1 100%;margin-top:var(--sp-2);padding:9px 12px;border-radius:10px;
+  background:var(--surface-2);color:var(--ink-2);font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
+#afya-status-detail .afya-note{margin-top:var(--sp-2)}
+
+/* --- Daftar hari praktek sejajar --- */
+.doc-card{padding:18px}
+@media(max-width:480px){.doc-card{padding:16px}}
+.doc-card .daylist,#sheetDokter .daylist{margin-top:var(--sp-3);padding-top:var(--sp-2)}
+.doc-card .daylist li,#sheetDokter .daylist li{display:grid;grid-template-columns:minmax(0,1fr) auto;
+  align-items:baseline;gap:var(--sp-3);padding:6px 8px;border-radius:8px;font-size:13px;line-height:1.45}
+.doc-card .daylist li>span:first-child,#sheetDokter .daylist li>span:first-child{min-width:0;overflow-wrap:anywhere}
+.doc-card .daylist li>span:last-child,#sheetDokter .daylist li>span:last-child{text-align:right;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rules li span{min-width:0;overflow-wrap:anywhere}
+.dir-card>div{min-width:0}
+.staff-opt .staff-meta{overflow-wrap:anywhere}
+
+/* --- Chip tanggal + ajakan PWA --- */
+.date-chips{flex-wrap:wrap;overflow:visible;margin-top:var(--sp-3)}
+.pwa-prompt{margin-top:var(--sp-4);padding:18px;border-radius:var(--radius);
+  background:var(--card-grad);border:1px solid var(--stroke);box-shadow:var(--shadow),var(--edge),var(--edge-b)}
+.pwa-prompt[hidden]{display:none!important}
+.pwa-prompt h2{font-size:16.5px;line-height:1.35;margin:0 0 var(--sp-1)}
+.pwa-prompt p{font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+.pwa-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}
+.pwa-actions .btn{flex:1 1 150px}
+.pwa-actions .pwa-later{flex:0 1 auto;background:transparent;border:1px solid transparent;color:var(--ink-3)}
+@media(min-width:760px){
+  .pwa-prompt{display:flex;align-items:center;gap:var(--sp-5)}
+  .pwa-text{flex:1;min-width:0}
+  .pwa-actions{margin-top:0;flex:none}
+  .pwa-actions .btn{flex:none}
+}
+
+/* --- Cek Data rata tengah; desktop jadwal dengan baris tanggal --- */
+#page-cek-data.active>*{max-width:780px;margin-inline:auto}
+#page-cek-data>.sub{max-width:780px}
+#page-cek-data .panel-card{margin-top:var(--sp-4)}
+@media(min-width:1024px){
+  .page>section{margin-top:0}
+  #page-paket>section{margin-top:var(--sp-5)}
+  #page-jadwal.active{grid-template-areas:"title title title" "sub sub sub" "upd upd upd" "note note note" "search filter filter" "datechips datechips count" "chips chips chips" "info info info" "list list list" "more more more" "foot foot foot"}
+  #page-jadwal>#dateChips{grid-area:datechips;align-self:center;margin-top:0}
+  #page-jadwal>#payerChips{grid-area:chips;align-self:center}
+  #page-jadwal>.count-line{grid-area:count;align-self:center}
+}
 </style>
   </head>
   <body>
         <div class="app">
       <!-- Banner demo (tampilan saja, bisa ditutup) -->
       <div class="demo-banner" id="demoBanner">
-        <span><b>SITUS DEMO</b> — tampilan baru Fluent (mobile + desktop) sedang diuji. Terhubung ke data &amp; fitur utama yang sama; situs live tidak berubah.</span>
+        <span><b>SITUS DEMO</b> — tampilan baru sedang diuji. Data dan fitur sama dengan situs utama.</span>
         <button type="button" id="demoBannerClose" aria-label="Tutup banner demo">✕</button>
       </div>
 
@@ -1207,7 +1407,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
       <!-- ================= SPGDT BAR ================= -->
       <button type="button" class="spgdt" id="spgdtBar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg>
-        <span><b id="spgdtText">IGD &amp; Layanan SPGDT 24 Jam</b><small id="spgdtSub">Ambulans dan gawat darurat, ketuk untuk chat WhatsApp</small></span>
+        <span><b id="spgdtText">IGD &amp; Layanan SPGDT 24 Jam</b><small id="spgdtSub">Ambulans &amp; gawat darurat — ketuk untuk WhatsApp</small></span>
         <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" width="18" height="18"><path d="m9 6 6 6-6 6"/></svg>
       </button>
 
@@ -1218,7 +1418,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
         </div>
         <div class="tt">
           <b>Katalog RS Hermina Balikpapan</b>
-          <span>Jadwal dokter, paket &amp; booking Non BPJS Padma</span>
+          <span>Jadwal dokter · Paket · Booking Padma</span>
         </div>
         <span class="pill-proto">Situs Demo</span>
         <button type="button" class="icon-btn" id="bellBtn" aria-label="Pemberitahuan" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel">
@@ -1249,18 +1449,31 @@ nav.tabbar button:active svg{transform:scale(.92)}
         </button>
       </div>
 
+      <!-- Ajakan pasang aplikasi & notifikasi (tampil/sembunyi diatur app.js) -->
+      <section class="pwa-prompt" id="pwaPrompt" hidden aria-label="Pasang aplikasi dan aktifkan notifikasi">
+        <div class="pwa-text">
+          <h2>Pasang Aplikasi &amp; Aktifkan Notifikasi</h2>
+          <p>Akses katalog lebih cepat dan terima info perubahan jadwal dokter.</p>
+        </div>
+        <div class="pwa-actions">
+          <button type="button" class="btn primary" id="pwaInstallBtn">Pasang Aplikasi</button>
+          <button type="button" class="btn ghost" id="pwaNotifBtn">Aktifkan Notifikasi</button>
+          <button type="button" class="btn pwa-later" id="pwaClose">Nanti saja</button>
+        </div>
+      </section>
+
       <!-- Notification panel -->
       <div class="notif-panel" id="notifPanel" role="region" aria-label="Pemberitahuan">
         <h2>Pemberitahuan</h2>
-        <p class="hint" style="margin-bottom:6px">Aktifkan notifikasi agar tidak ketinggalan info promo dan perubahan jadwal dokter.</p>
+        <p class="hint" style="margin-bottom:6px">Aktifkan notifikasi untuk info promo dan perubahan jadwal dokter.</p>
         <button type="button" class="btn primary" id="notifPerm" style="width:100%">Aktifkan Notifikasi</button>
         <div id="notifList"><p class="hint" style="margin-top:10px">Memuat pemberitahuan…</p></div>
       </div>
 
       <!-- ================= BERANDA ================= -->
       <main class="page" id="page-beranda" data-page="beranda">
-        <h1 class="greet" id="heroTitle">Layanan kesehatan keluarga, dekat dari rumah Anda.</h1>
-        <p class="sub" id="heroText">Lihat promo, katalog Paket MCU, paket layanan, jadwal dokter, dan daftar telemedicine dari satu halaman.</p>
+        <h1 class="greet" id="heroTitle">Layanan kesehatan keluarga, dekat dari rumah.</h1>
+        <p class="sub" id="heroText">Promo, Paket MCU, paket layanan, jadwal dokter, dan telemedicine dalam satu halaman.</p>
 
         <form class="searchbar" id="homeSearch" role="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
@@ -1305,7 +1518,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
         <section id="sec-rekomendasi">
           <h2 class="sec">Bingung Pilih Paket?</h2>
           <div class="panel-card">
-            <p class="sub" style="margin:0 0 14px;font-size:14px">Jawab singkat di bawah ini, asisten kami akan mencarikan layanan RS Hermina Balikpapan yang paling sesuai dengan kebutuhan dan budget Anda — dari katalog resmi kami.</p>
+            <p class="sub" style="margin:0 0 14px;font-size:14px">Jawab singkat, kami carikan paket yang sesuai kebutuhan dan anggaran Anda.</p>
             <form id="rekForm">
               <div class="filter-row">
                 <div class="field">
@@ -1335,7 +1548,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
                 <label for="r-concern">Keluhan / Kekhawatiran</label>
                 <input id="r-concern" type="text" placeholder="cth. mudah lelah, riwayat kolesterol" />
               </div>
-              <button type="submit" class="btn primary" id="rBtn" style="width:100%">Carikan Rekomendasi Untuk Saya</button>
+              <button type="submit" class="btn primary" id="rBtn" style="width:100%">Carikan Rekomendasi</button>
             </form>
             <div id="rekHasil" style="margin-top:16px"></div>
           </div>
@@ -1350,7 +1563,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
         <section id="sec-rating">
           <h2 class="sec">Nilai Layanan Kami</h2>
           <div class="panel-card">
-            <p class="sub" style="margin:0;font-size:14px">Seberapa puas Anda dengan layanan RS Hermina Balikpapan? Penilaian Anda membantu kami berbenah.</p>
+            <p class="sub" style="margin:0;font-size:14px">Seberapa puas Anda dengan layanan kami?</p>
             <div class="stars" id="stars" role="radiogroup" aria-label="Beri bintang">
               <button type="button" data-star="1" role="radio" aria-checked="false" aria-label="1 bintang"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.45l-5.8 3.05 1.1-6.47L2.6 9.45l6.5-.95L12 2.6Z"/></svg></button>
               <button type="button" data-star="2" role="radio" aria-checked="false" aria-label="2 bintang"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.45l-5.8 3.05 1.1-6.47L2.6 9.45l6.5-.95L12 2.6Z"/></svg></button>
@@ -1390,7 +1603,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
             <button type="button" class="btn primary" id="mapOpenBtn">Buka di Peta</button>
             <button type="button" class="btn ghost" id="igBtn">Instagram RS</button>
           </div>
-          <div class="done-note" id="mapNote">Tombol peta membuka lokasi RS di aplikasi peta; tombol Instagram membuka akun resmi RS Hermina Balikpapan.</div>
+          <div class="done-note" id="mapNote">Peta membuka lokasi RS; Instagram membuka akun resmi RS.</div>
         </section>
 
         <footer class="foot">
@@ -1404,7 +1617,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
       <!-- ================= JADWAL ================= -->
       <main class="page" id="page-jadwal" data-page="jadwal">
         <h1 class="page-title">Jadwal Dokter</h1>
-        <p class="sub">Status praktek mengikuti data AFYA. Booking situs hanya untuk klinik <b>Padma</b> (Non BPJS); jadwal lain diarahkan ke Mobile JKN.</p>
+        <p class="sub">Status praktek mengikuti data AFYA. Booking situs khusus klinik <b>Padma</b> (Non BPJS); jadwal BPJS/Kamala via Mobile JKN.</p>
 
         <div class="updated-line">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
@@ -1423,9 +1636,15 @@ nav.tabbar button:active svg{transform:scale(.92)}
             <select id="doctorSpec"><option value="">Semua spesialisasi</option></select>
           </div>
           <div class="field">
-            <label for="doctorDay">Hari Praktek</label>
-            <select id="doctorDay"><option value="">Semua hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option></select>
+            <label for="doctorDate">Tanggal Praktek</label>
+            <input type="date" id="doctorDate" />
           </div>
+        </div>
+
+        <div class="chips date-chips" id="dateChips" role="group" aria-label="Filter tanggal praktek">
+          <button type="button" class="chip on" data-tgl="">Semua tanggal</button>
+          <button type="button" class="chip" data-tgl="hari-ini">Hari ini</button>
+          <button type="button" class="chip" data-tgl="besok">Besok</button>
         </div>
 
         <div class="chips" id="payerChips" role="group" aria-label="Filter penjamin"></div>
@@ -1441,7 +1660,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
       <!-- ================= PAKET ================= -->
       <main class="page" id="page-paket" data-page="paket">
         <h1 class="page-title">Paket &amp; Promo</h1>
-        <p class="sub">Dua katalog terpisah: Paket MCU dan Paket Layanan — cari, lihat rincian, lalu pesan langsung ke petugas via WhatsApp.</p>
+        <p class="sub">Paket MCU dan Paket Layanan. Lihat rincian, lalu pesan via WhatsApp petugas.</p>
 
         <section style="margin-top:22px">
           <h2 class="sec">Katalog Paket MCU</h2>
@@ -1466,14 +1685,14 @@ nav.tabbar button:active svg{transform:scale(.92)}
           <p class="empty-note" id="pkgEmpty" aria-live="polite">Tidak ada paket layanan yang cocok. Coba kata kunci atau kategori lain.</p>
         </section>
 
-        <p class="proto-note">Tarif dan ketersediaan paket dapat berubah sewaktu-waktu — konfirmasi ke petugas sebelum datang.</p>
+        <p class="proto-note">Tarif dan ketersediaan dapat berubah. Konfirmasi ke petugas sebelum datang.</p>
         <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
       </main>
 
       <!-- ================= CEK DATA ================= -->
       <main class="page" id="page-cek-data" data-page="cek-data">
         <h1 class="page-title">Cek Data Saya</h1>
-        <p class="sub">Sebelum booking dieksekusi, pastikan dulu data Anda sudah terdaftar — supaya tidak tercipta rekam medis ganda.</p>
+        <p class="sub">Pastikan data Anda terdaftar sebelum booking, agar tidak ada rekam medis ganda.</p>
 
         <div class="panel-card" style="margin-top:18px">
           <div id="afya-verif">
@@ -1507,7 +1726,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Isi <b>minimal 2 kunci pencarian</b> — misalnya No. RM + tanggal lahir, atau NIK + nomor HP.</span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>NIK atau No. RM tidak bisa dipakai sendirian — harus didampingi kunci lain.</span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Hasil ditampilkan <b>ter-mask</b> (sebagian disamarkan) demi keamanan data Anda.</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Booking <b>baru dieksekusi setelah Anda menekan “Ya, ini data saya”</b>. Jika data tidak ditemukan, silakan daftar dulu melalui petugas.</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Booking <b>dieksekusi setelah Anda menekan “Ya, ini data saya”</b>. Data tidak ditemukan? Daftar dulu melalui petugas.</span></li>
           </ul>
         </div>
         <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
@@ -1516,23 +1735,23 @@ nav.tabbar button:active svg{transform:scale(.92)}
       <!-- ================= LAYANAN & BANTUAN ================= -->
       <main class="page" id="page-bantuan" data-page="bantuan">
         <h1 class="page-title">Layanan &amp; Bantuan</h1>
-        <p class="sub">Semua layanan katalog dalam satu halaman: tanya tarif, konsultasi, telemedicine, pesan ambulans, dan keadaan darurat.</p>
+        <p class="sub">Tanya tarif, konsultasi, telemedicine, ambulans, dan darurat.</p>
 
         <div class="emg-card" style="margin-top:18px">
           <h3>Keadaan Darurat?</h3>
-          <p>Untuk kondisi gawat darurat, segera hubungi Emergency Call RS Hermina Balikpapan atau datang langsung ke IGD — buka 24 jam.</p>
+          <p>Kondisi gawat darurat: hubungi Emergency Call atau datang ke IGD (24 jam).</p>
           <button type="button" class="btn" id="emgBigBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg>
             Emergency Call
           </button>
-          <div class="done-note" id="emgNote">Tombol ini menghubungi nomor SPGDT (IGD) RS Hermina Balikpapan.</div>
+          <div class="done-note" id="emgNote">Menghubungi SPGDT (IGD) RS Hermina Balikpapan.</div>
         </div>
 
         <!-- Tanya tarif -->
         <section id="sec-tanya">
           <h2 class="sec">Tanya Tarif &amp; Layanan</h2>
           <div class="panel-card">
-            <p class="sub" style="margin:0 0 12px;font-size:14px">Ketik pertanyaan Anda, misalnya harga paket atau layanan. Bila belum ada di database, Anda diarahkan ke petugas kami di WhatsApp.</p>
+            <p class="sub" style="margin:0 0 12px;font-size:14px">Ketik pertanyaan tarif/layanan. Belum ada di database? Anda diarahkan ke petugas via WhatsApp.</p>
             <form id="qaForm">
               <div class="field">
                 <label for="qIn">Pertanyaan Anda</label>
@@ -1549,7 +1768,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
           <h2 class="sec">Konsultasi via WhatsApp</h2>
           <div class="wa-card">
             <h3>Chat Petugas Kami</h3>
-            <p>Pilih petugas yang ingin dihubungi untuk konsultasi atau menanyakan jadwal dokter lewat WhatsApp.</p>
+            <p>Pilih petugas untuk konsultasi atau tanya jadwal via WhatsApp.</p>
             <div class="staff-list" id="konsulList" style="margin-top:14px"></div>
           </div>
         </section>
@@ -1558,7 +1777,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
         <section id="sec-tele">
           <h2 class="sec">Telemedicine</h2>
           <div class="panel-card">
-            <p class="sub" style="margin:0 0 14px;font-size:14px">Daftar konsultasi jarak jauh: isi data berikut, petugas akan menghubungi Anda untuk mengatur sesi Telemedicine.</p>
+            <p class="sub" style="margin:0 0 14px;font-size:14px">Isi data berikut; petugas menghubungi Anda untuk mengatur sesi.</p>
             <form id="teleForm">
               <div class="field">
                 <span class="fld-label">Pilih Petugas</span>
@@ -1583,7 +1802,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
                 <div class="map-bar"><span id="coordText"></span><a id="mapOpen" target="_blank" rel="noopener">Buka peta</a></div>
               </div>
               <button type="submit" class="btn primary" style="width:100%">Daftar Telemedicine</button>
-              <div class="done-note" id="teleDone">Pendaftaran telemedicine diteruskan ke petugas terpilih via WhatsApp.</div>
+              <div class="done-note" id="teleDone">Pendaftaran diteruskan ke petugas terpilih via WhatsApp.</div>
             </form>
           </div>
         </section>
@@ -1592,7 +1811,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
         <section id="sec-ambulans">
           <h2 class="sec">Pesan Ambulans</h2>
           <div class="panel-card">
-            <p class="sub" style="margin:0 0 14px;font-size:14px">Isi data penjemputan. Untuk keadaan yang mengancam nyawa, gunakan Emergency Call di atas terlebih dahulu.</p>
+            <p class="sub" style="margin:0 0 14px;font-size:14px">Isi data penjemputan. Mengancam nyawa? Gunakan Emergency Call di atas.</p>
             <form id="ambForm">
               <div class="field">
                 <span class="fld-label">Pilih Petugas</span>
@@ -1619,7 +1838,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
                 <button type="button" class="btn ghost" id="ambMapBtn">Buka Peta</button>
                 <button type="submit" class="btn red">Pesan Ambulans</button>
               </div>
-              <div class="done-note" id="ambDone">Formulir ini membuka WhatsApp petugas IGD beserta titik lokasi jemput Anda.</div>
+              <div class="done-note" id="ambDone">Formulir membuka WhatsApp petugas IGD beserta titik jemput Anda.</div>
             </form>
           </div>
         </section>
@@ -1631,7 +1850,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
               <span class="ic b" style="background:linear-gradient(145deg,#3d9bff,#0066d6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
               <div>
                 <h3>Pasien BPJS — Mobile JKN</h3>
-                <p>Jadwal klinik Kamala dan jadwal BPJS lainnya tidak bisa dibooking lewat situs ini. Silakan daftar melalui aplikasi <b>Mobile JKN</b> agar antrean BPJS Anda tercatat resmi.</p>
+                <p>Jadwal Kamala/BPJS tidak bisa dibooking di situs ini. Daftar lewat aplikasi <b>Mobile JKN</b>.</p>
               </div>
             </div>
           </div>
@@ -1640,7 +1859,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
               <span class="ic g" style="background:linear-gradient(145deg,#15a96c,#077a47)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M3 12h18" stroke-width="3"/></svg></span>
               <div>
                 <h3>Aplikasi Resmi Hermina</h3>
-                <p>Katalog web ini melengkapi — bukan menggantikan — aplikasi resmi Hermina (Halo Hermina). Fitur lengkap keanggotaan dan riwayat kunjungan tersedia di aplikasi resmi.</p>
+                <p>Katalog ini melengkapi aplikasi resmi Halo Hermina, bukan menggantikannya.</p>
               </div>
             </div>
           </div>
@@ -1658,7 +1877,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
           </details>
           <details class="faq">
             <summary>Bagaimana jika jadwal dokter berubah?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-            <div class="body">Status di halaman Jadwal mengikuti data AFYA: “Praktek”, “Berubah Sementara s/d tanggal…”, atau “Tidak Praktek s/d … — kembali …”. Pasien yang sudah booking akan dihubungi petugas bila jadwalnya terdampak.</div>
+            <div class="body">Status mengikuti data AFYA: “Praktek”, “Berubah Sementara”, “Jadwal Berubah Permanen”, atau “Tidak Praktek” beserta tanggalnya. Pasien yang sudah booking dihubungi petugas bila terdampak.</div>
           </details>
           <details class="faq">
             <summary>Data saya tidak ditemukan saat Cek Data. Bagaimana?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -1666,7 +1885,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
           </details>
           <details class="faq">
             <summary>Apakah situs ini menggantikan aplikasi Hermina?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-            <div class="body">Tidak. Katalog web ini penyempurna: menjangkau pasien yang belum memasang aplikasi, dengan sumber jadwal yang sama dari AFYA. Kanal resmi Hermina dan Mobile JKN tetap menjadi jalur utama sesuai jenis layanan Anda.</div>
+            <div class="body">Tidak. Katalog ini melengkapi Halo Hermina dan Mobile JKN, dengan sumber jadwal yang sama (AFYA).</div>
           </details>
         </section>
         <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
@@ -1675,7 +1894,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
       <!-- ================= ADMIN ================= -->
       <main class="page" id="page-admin" data-page="admin">
         <h1 class="page-title">Dashboard Admin <span id="adminName" style="font-size:15px;color:var(--ink-3)"></span></h1>
-        <p class="sub">Kelola data katalog, kontak, tarif, notifikasi, dan pengaturan — sama seperti panel admin situs utama.</p>
+        <p class="sub">Kelola data katalog, kontak, tarif, notifikasi, dan pengaturan.</p>
 
         <div class="admin-tabs chips" id="adminTabs" role="group" aria-label="Tab admin" style="margin-top:16px"></div>
         <p class="hint" id="adminHelp"></p>
@@ -1735,7 +1954,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
     <div class="sheet" id="sheetMenu" role="dialog" aria-modal="true" aria-labelledby="menuTitle" tabindex="-1">
       <div class="grab"></div>
       <h3 id="menuTitle">Menu Katalog</h3>
-      <p class="sheet-sub">Semua fitur katalog — sama seperti menu di situs asli, kini tersusun per sub-halaman.</p>
+      <p class="sheet-sub">Semua fitur katalog, tersusun per halaman.</p>
       <div class="menu-list">
         <button type="button" data-go="beranda"><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7 9 7V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20V10.5Z"/><path d="M9 21v-6h6v6"/></svg></span>Katalog (Beranda)<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
         <button type="button" data-go="beranda" data-anchor="sec-promo"><span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 2.9 21 11.3a2 2 0 0 1 0 2.8l-7.2 7.2a2 2 0 0 1-2.8 0L2.6 13A2 2 0 0 1 2 11.6V4a2 2 0 0 1 2-2h7.6a2 2 0 0 1 1 .9Z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/></svg></span>Promo<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -1756,16 +1975,16 @@ nav.tabbar button:active svg{transform:scale(.92)}
     <div class="sheet" id="sheetTema" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="temaTitle">
       <div class="grab"></div>
       <h3 id="temaTitle">Tema Tampilan</h3>
-      <p class="sheet-sub">Pilih mode terang atau mode gelap — tampilan langsung berubah dan tersimpan di perangkat ini.</p>
+      <p class="sheet-sub">Pilihan tersimpan di perangkat ini.</p>
       <div class="skin-list" role="radiogroup" aria-label="Pilihan tema tampilan">
         <button type="button" class="skin-opt" data-theme-opt="terang" role="radio" aria-checked="true">
           <span class="skin-sw" aria-hidden="true"><i style="background:#f3f6f4"></i><i style="background:#0a7a4b"></i><i style="background:#1b1b1b"></i></span>
-          <span class="skin-meta"><b>Mode Terang</b><small>Tampilan cerah standar Hermina</small></span>
+          <span class="skin-meta"><b>Mode Terang</b><small>Cerah, standar Hermina</small></span>
           <svg class="skin-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
         </button>
         <button type="button" class="skin-opt" data-theme-opt="gelap" role="radio" aria-checked="false">
-          <span class="skin-sw" aria-hidden="true"><i style="background:#202020"></i><i style="background:#2fbf71"></i><i style="background:#f2f2f2"></i></span>
-          <span class="skin-meta"><b>Mode Gelap</b><small>Nyaman di mata saat malam hari</small></span>
+          <span class="skin-sw" aria-hidden="true"><i style="background:#000000"></i><i style="background:#4cc98d"></i><i style="background:#e8ece9"></i></span>
+          <span class="skin-meta"><b>Mode Gelap</b><small>Hitam pekat, nyaman di malam hari</small></span>
           <svg class="skin-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
         </button>
       </div>
@@ -1815,7 +2034,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
           <div class="field"><label for="bkHp">Nomor HP / WhatsApp</label><input id="bkHp" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="off" /></div>
         </div>
         <button type="submit" class="btn wa" style="width:100%">Lanjut ke WhatsApp</button>
-        <div class="done-note" id="bookDone">Booking diteruskan ke WhatsApp petugas terpilih dan dicatat untuk diproses ke AFYA. Pastikan data Anda sudah terverifikasi di halaman Cek Data agar booking dapat dieksekusi.</div>
+        <div class="done-note" id="bookDone">Booking diteruskan ke WhatsApp petugas. Pastikan data terverifikasi di Cek Data agar dapat dieksekusi.</div>
       </form>
     </div>
 
@@ -1828,7 +2047,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
       <div id="paketTerms"></div>
       <button type="button" class="btn primary" style="width:100%;margin-top:14px" id="paketPesanBtn">Pesan Paket Ini</button>
       <button type="button" class="btn ghost" style="width:100%;margin-top:8px" id="paketTanya">Tanya via WhatsApp</button>
-      <div class="done-note" id="paketDone">Tombol tanya membuka WhatsApp petugas dengan pertanyaan paket ini.</div>
+      <div class="done-note" id="paketDone">Tanya membuka WhatsApp petugas dengan pertanyaan paket ini.</div>
     </div>
 
     <!-- Order paket sheet -->
@@ -1852,7 +2071,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
         </div>
         <div class="field"><label for="ordNote">Catatan</label><textarea id="ordNote" placeholder="Catatan tambahan untuk petugas (opsional)"></textarea></div>
         <button type="submit" class="btn wa" style="width:100%">Lanjut ke WhatsApp</button>
-        <div class="done-note" id="orderDone">Pesanan diteruskan ke WhatsApp petugas terpilih dan tercatat sebagai lead katalog.</div>
+        <div class="done-note" id="orderDone">Pesanan diteruskan ke WhatsApp petugas terpilih.</div>
       </form>
     </div>
 
