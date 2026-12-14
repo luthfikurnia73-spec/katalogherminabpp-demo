@@ -28,7 +28,7 @@ const DEFAULT_SET = {
 };
 const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const S = {
-  promos: [], mcu: [], packages: [], docRows: [], contacts: [],
+  promos: [], mcu: [], packages: [], contacts: [],
   set: Object.assign({}, DEFAULT_SET), groups: [],
   mcuCat: '', pkgCat: '', payer: '', tanggal: '', docLimit: 24, slide: 0, timer: null, hlCat: '',
   token: sessionStorage.getItem('hm_token') || '',
@@ -305,106 +305,27 @@ function staffBtns(msg) {
   return forPurpose('paket').map(c => `<a class="btn ghost" target="_blank" rel="noopener" href="${waLink(c.number, 'Halo ' + c.label + ', ' + msg)}">${esc(c.label)}</a>`).join('');
 }
 
-/* ---------- Muat data (cache lokal + backend, seperti live) ---------- */
-/* SINKRONISASI NAMA MENGACU AFYA (perintah pengguna 14 Des 2026):
-   nama dokter, klinik, dan spesialisasi yang TAMPIL diambil verbatim
-   dari AFYA — titik, koma, dan huruf besar/kecil persis apa adanya.
-   Data backend (sheet Doctors) hanya ditempelkan sebagai field
-   tambahan (mis. photoUrl) lewat pencocokan ternormalisasi di bawah;
-   ejaan backend tidak pernah menimpa nama AFYA. Pencocokan ini juga
-   yang membuat status/keterangan AFYA selalu tercocok ke kartunya:
-   kartu dan status sama-sama memakai nama persis AFYA. */
-const namaToken_ = s => String(s || '').replace(/\u00a0/g, ' ').toLowerCase()
-  .replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean);
-const namaNorm_ = s => namaToken_(s).join(' ');
-/* Inti nama: buang awalan dr/drg dan potong mulai penanda gelar
-   (Sp..., Subsp, fellowship) — sisa token adalah nama orangnya. */
-function namaInti_(s) {
-  const t = namaToken_(s);
-  if (t[0] === 'dr' || t[0] === 'drg') t.shift();
-  const gelar = ['subsp', 'finasim', 'finsdv', 'faadv', 'fiha', 'faca', 'fics', 'finss', 'fisr', 'internist'];
-  const out = [];
-  for (const w of t) {
-    if (w === 'sp' || /^sp[a-z]{1,6}$/.test(w) || gelar.includes(w)) break;
-    out.push(w);
-  }
-  return out;
-}
-function jarakEdit_(a, b) {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
-}
-/* Dua token nama dianggap sama: persis, inisial vs kata penuh
-   (A. ~ Achmad, M. ~ Muhammad), atau beda ejaan kecil
-   (Renatha ~ Rennatha, Hikmah ~ Nikmah, Mohammad ~ Muhammad). */
-function tokenCocok_(a, b) {
-  if (a === b) return true;
-  if (a.length === 1 && b.startsWith(a)) return true;
-  if (b.length === 1 && a.startsWith(b)) return true;
-  if (a.length >= 6 && b.length >= 6) return jarakEdit_(a, b) <= 2;
-  if (a.length >= 4 && b.length >= 4) return jarakEdit_(a, b) <= 1;
-  return false;
-}
-/* Skor kesamaan inti nama: jumlah token yang sejajar cocok (LCS),
-   token ekstra di salah satu sisi (nama tengah/gelar) ditoleransi. */
-function skorNamaInti_(a, b) {
-  const d = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = tokenCocok_(a[i - 1], b[j - 1]) ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]);
-  return d[a.length][b.length];
-}
-/* Padanan AFYA untuk satu nama backend: persis > ternormalisasi
-   (abaikan titik/koma/spasi/kapital) > inti nama terbaik yang unik.
-   Null bila tidak ada padanan yang meyakinkan — tidak ditebak. */
-function cariNamaAfya_(namaBackend, namaAfyaList) {
-  if (namaAfyaList.includes(namaBackend)) return namaBackend;
-  const nb = namaNorm_(namaBackend);
-  const norm = namaAfyaList.filter(n => namaNorm_(n) === nb);
-  if (norm.length === 1) return norm[0];
-  const intiB = namaInti_(namaBackend);
-  if (!intiB.length) return null;
-  let best = null, bestScore = -1, secondScore = -1;
-  namaAfyaList.forEach(n => {
-    const intiA = namaInti_(n);
-    if (!intiA.length || !tokenCocok_(intiB[0], intiA[0])) return;
-    const skor = skorNamaInti_(intiB, intiA);
-    const minLen = Math.min(intiB.length, intiA.length);
-    if (skor < Math.ceil(minLen * 0.6) || (skor < 2 && skor < minLen)) return;
-    /* Skor 1 hanya meyakinkan bila token pertamanya persis sama
-       (Koerniasari, Aryani) — bukan sekadar mirip (Christian ~ Christiana). */
-    if (skor === 1 && intiB[0] !== intiA[0]) return;
-    if (skor > bestScore) { secondScore = bestScore; bestScore = skor; best = n; }
-    else if (skor > secondScore) secondScore = skor;
-  });
-  return bestScore > secondScore ? best : null;
-}
+/* ---------- Muat data (cache lokal + backend non-dokter) ---------- */
+/* ALL IN SIM-RS (perintah pengguna 15 Des 2026): nama dokter, klinik,
+   spesialisasi, hari, jam, dan penjamin yang TAMPIL hanya dari data
+   sinkron SIM-RS (jadwal-afya-data.json) — verbatim, titik/koma/kapital
+   persis. Daftar dokter di database (sheet Doctors) TIDAK DIBACA LAGI:
+   tidak ada pengambilan daftar dokter backend, tidak ada foto/nama
+   database yang ditempel, tidak ada fallback kartu dari database.
+   Bila data sinkron belum tiba
+   atau gagal, daftar dokter kosong jujur (lihat keadaanJadwalKosong_). */
+const namaNorm_ = s => String(s || '').replace(/\u00a0/g, ' ').toLowerCase()
+  .replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean).join(' ');
 const SPEC_SEMBUNYI_ = ['dokter umum', 'umum', 'kedokteran umum', 'general practitioner',
   'fisioterapis', 'fisioterapi', 'physiotherapist', 'physiotherapy'];
 function buildGroups() {
   const afya = (window.AFYA_JADWAL && Array.isArray(AFYA_JADWAL.doctors) && AFYA_JADWAL.doctors.length)
     ? AFYA_JADWAL.doctors : null;
-  if (!afya) {
-    /* Fallback sebelum data AFYA tiba / bila sinkron gagal: backend.
-       Tanpa kanal: payer backend apa adanya. Dokter Umum/Fisioterapis
-       tersembunyi; grup tanpa hari praktek tidak tampil. */
-    const map = {};
-    S.docRows.forEach(r => {
-      if (SPEC_SEMBUNYI_.includes(String(r.specialization || '').trim().toLowerCase())) return;
-      const k = (r.payer || '') + '|' + r.name;
-      const g = map[k] || (map[k] = { name: r.name, spec: r.specialization, clinic: '', kanal: null, payer: r.payer || '', days: {}, _lc: String(r.name || '').toLowerCase() });
-      if (DAYS.includes(r.day) && r.schedule) g.days[r.day] = r.schedule;
-    });
-    S.groups = Object.values(map)
-      .filter(g => Object.keys(g.days).length)
-      .sort((a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
-    return;
-  }
-  /* AFYA master: satu kartu per nama+klinik AFYA (verbatim), jadwal
-     dari AFYA, kanal dari AFYA. Semua dokter AFYA tampil kecuali
-     Dokter Umum & Fisioterapis (aturan kanal/hidden yang berlaku). */
+  if (!afya) { S.groups = []; return; } /* kosong jujur, bukan database */
+  /* SIM-RS satu-satunya sumber: satu kartu per nama+klinik SIM-RS
+     (verbatim), jadwal dari SIM-RS, kanal dari SIM-RS. Semua dokter
+     SIM-RS tampil kecuali Dokter Umum & Fisioterapis (aturan berlaku).
+     Avatar kartu = inisial nama SIM-RS, bukan foto database. */
   const map = {};
   afya.forEach(r => {
     if (SPEC_SEMBUNYI_.includes(String(r.specialization || '').trim().toLowerCase())) return;
@@ -416,8 +337,7 @@ function buildGroups() {
       /* Dokter hanya-Holiday (tidak praktek, tanpa jadwal Regular):
          tetap dimunculkan dgn keterangan rentang, tidak bisa dibooking. */
       holidayOnly: !!r.holidayOnly,
-      backendNames: [], photoUrl: '',
-      _payerBackend: r.payer || '',
+      _payerSimrs: r.payer || '',
       _lc: (r.name + ' ' + (r.specialization || '') + ' ' + (r.clinic || '')).toLowerCase()
     });
     if (!g.kanal && kanalRow) g.kanal = kanalRow;
@@ -427,28 +347,31 @@ function buildGroups() {
       g.days[r.day] = ada.join(' / ');
     }
   });
-  /* Tempel field tambahan backend (photoUrl) lewat pencocokan
-     ternormalisasi/inti nama; nama tampil tetap verbatim AFYA. */
-  const namaAfyaList = [...new Set(afya.map(r => r.name))];
-  const backendKeAfya = {};
-  [...new Set(S.docRows.map(r => r.name).filter(Boolean))].forEach(nb => {
-    const padanan = cariNamaAfya_(nb, namaAfyaList);
-    if (padanan) (backendKeAfya[padanan] = backendKeAfya[padanan] || []).push(nb);
-  });
   S.groups = Object.values(map)
     /* Yang tidak dimunculkan hanya yang tidak aktif; dokter tidak
        praktek (Holiday) tetap tampil agar pasien tahu kapan praktek lagi. */
     .filter(g => Object.keys(g.days).length || g.holidayOnly)
     .map(g => {
-    /* Penjamin mengikuti KANAL: Padma = Non BPJS, Mobile JKN = BPJS.
-       payer mentah AFYA/backend tidak dipakai bila kanal ada. */
-    g.payer = g.kanal ? (g.kanal === 'PADMA' ? 'Non BPJS' : 'BPJS') : g._payerBackend;
-    delete g._payerBackend;
-    g.backendNames = backendKeAfya[g.name] || [];
-    const foto = S.docRows.find(r => g.backendNames.includes(r.name) && r.photoUrl);
-    if (foto) g.photoUrl = foto.photoUrl;
+    /* Penjamin mengikuti KANAL SIM-RS: Padma = Non BPJS, Mobile JKN = BPJS. */
+    g.payer = g.kanal ? (g.kanal === 'PADMA' ? 'Non BPJS' : 'BPJS') : g._payerSimrs;
+    delete g._payerSimrs;
     return g;
   }).sort((a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name) || a.clinic.localeCompare(b.clinic));
+}
+/* Keadaan kosong daftar dokter: jujur soal sumber SIM-RS.
+   '' bila data sinkron sudah ada (kosong berarti filter tidak cocok). */
+function keadaanJadwalKosong_() {
+  if (window.AFYA_JADWAL) return '';
+  if (AFYA_GAGAL) return '<p class="hint">Jadwal dokter gagal dimuat dari SIM-RS. Periksa koneksi Anda.</p>' +
+    '<p><button type="button" class="btn primary" data-retry-jadwal="1">Coba Lagi</button></p>';
+  return '<p class="hint">Jadwal dokter sedang dimuat dari SIM-RS…</p>';
+}
+function bindRetryJadwal_(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-retry-jadwal]').forEach(b => b.addEventListener('click', () => {
+    b.disabled = true; b.textContent = 'Memuat…';
+    if (window.muatJadwalAfya) muatJadwalAfya();
+  }));
 }
 let AFYA_GAGAL = false; /* true bila data sinkron AFYA gagal dimuat (statis + backend) */
 function renderJadwalUpdate() {
@@ -481,20 +404,21 @@ async function loadAll(silent) {
   try {
     const c = JSON.parse(localStorage.getItem('hm_cache') || 'null');
     if (c && !S.promos.length) {
-      Object.assign(S, { promos: c.p, mcu: c.m, packages: gabungPaketPoster_(c.k), docRows: c.d, contacts: c.c });
+      Object.assign(S, { promos: c.p, mcu: c.m, packages: gabungPaketPoster_(c.k), contacts: c.c });
       S.set = Object.assign({}, DEFAULT_SET, c.s); buildGroups(); renderAll();
     }
   } catch (e) {}
   try {
-    const [p, m, k, d, c, st] = await Promise.all([apiGet('getPromos'), apiGet('getMcu'), apiGet('getPackages'), apiGet('getDoctors'), apiGet('getContacts'), apiGet('getSettings')]);
-    Object.assign(S, { promos: p || [], mcu: m || [], packages: gabungPaketPoster_(k || []), docRows: d || [], contacts: c || [] });
+    /* Daftar dokter TIDAK diambil dari backend (ALL IN SIM-RS). */
+    const [p, m, k, c, st] = await Promise.all([apiGet('getPromos'), apiGet('getMcu'), apiGet('getPackages'), apiGet('getContacts'), apiGet('getSettings')]);
+    Object.assign(S, { promos: p || [], mcu: m || [], packages: gabungPaketPoster_(k || []), contacts: c || [] });
     S.set = Object.assign({}, DEFAULT_SET, st || {});
-    try { localStorage.setItem('hm_cache', JSON.stringify({ p, m, k, d, c, s: st })); } catch (e) {}
+    try { localStorage.setItem('hm_cache', JSON.stringify({ p, m, k, c, s: st })); } catch (e) {}
     LOAD_FAILED = false;
     buildGroups(); renderAll();
   } catch (e) {
-    LOAD_FAILED = !S.groups.length;
-    if (!S.groups.length && !silent) toast('Gagal memuat data dari server. Periksa koneksi Anda.', 4000);
+    LOAD_FAILED = !S.promos.length && !S.packages.length;
+    if (LOAD_FAILED && !silent) toast('Gagal memuat data dari server. Periksa koneksi Anda.', 4000);
     renderAll();
   }
 }
@@ -942,10 +866,10 @@ function renderDoctors() {
   updatePayerInfo_();
   if (!$('docList')) return;
   $('docList').innerHTML = list.slice(0, S.docLimit).map(({ g, i }) => docCardHtml(g, i)).join('') ||
-    (LOAD_FAILED ? '<p class="hint">Gagal memuat jadwal dokter. Periksa koneksi Anda, lalu muat ulang halaman.</p>'
-                 : '<p class="hint">' + (S.tanggal ? 'Tidak ada dokter praktek pada tanggal itu.' : 'Tidak ada dokter yang cocok. Coba filter lain.') + '</p>');
+    keadaanJadwalKosong_() ||
+    '<p class="hint">' + (S.tanggal ? 'Tidak ada dokter praktek pada tanggal itu.' : 'Tidak ada dokter yang cocok. Coba filter lain.') + '</p>';
   if ($('doctorMore')) $('doctorMore').style.display = list.length > S.docLimit ? '' : 'none';
-  bindDocButtons($('docList'));
+  bindDocButtons($('docList')); bindRetryJadwal_($('docList'));
 }
 function bindDocButtons(root) {
   root.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => bookDoctor(+b.dataset.book)));
@@ -974,8 +898,8 @@ function renderPopDocs() {
       ? '<button type="button" class="btn primary" data-jkn="1">Daftar via Mobile JKN</button>'
       : `<button type="button" class="btn primary" data-book="${i}">Booking</button>`}
       <button type="button" class="btn ghost" data-doc-open="${i}">Detail</button></div></div>`).join('')
-    : (LOAD_FAILED ? '<p class="hint">Gagal memuat jadwal dokter. Periksa koneksi Anda, lalu muat ulang halaman.</p>' : '<p class="hint">Tidak ada jadwal praktek hari ini.</p>');
-  bindDocButtons(el);
+    : (keadaanJadwalKosong_() || '<p class="hint">Tidak ada jadwal praktek hari ini.</p>');
+  bindDocButtons(el); bindRetryJadwal_(el);
 }
 
 /* ---------- Chip + input tanggal (sinkron dua arah) ---------- */
@@ -1021,11 +945,12 @@ function gi(key) {
     const name = decodeURIComponent(key.replace(/~bpjs$/, ''));
     let i = S.groups.findIndex(g => g.name === name && (g.payer === 'BPJS') === bpjs);
     if (i < 0) i = S.groups.findIndex(g => g.name === name);
-    /* Tautan lama memakai ejaan backend; padankan ke nama AFYA
-       lewat pencocokan ternormalisasi/inti nama yang sama. */
+    /* Tautan lama beda tanda baca/kapital: padankan ternormalisasi
+       persis ke nama SIM-RS (tanpa tebakan fuzzy, tanpa database). */
     if (i < 0) {
-      const padanan = cariNamaAfya_(name, [...new Set(S.groups.map(g => g.name))]);
-      if (padanan) i = S.groups.findIndex(g => g.name === padanan);
+      const nn = namaNorm_(name);
+      i = S.groups.findIndex(g => namaNorm_(g.name) === nn && (g.payer === 'BPJS') === bpjs);
+      if (i < 0) i = S.groups.findIndex(g => namaNorm_(g.name) === nn);
     }
     return i;
   } catch (e) { return -1; }
@@ -1744,12 +1669,12 @@ function initPwaPrompt_() {
   refreshPwaPrompt_();
 }
 
-/* ---------- Admin (alur live: login, adminList, adminSave, adminDelete, adminColumn, adminUpload, adminSyncDoctors, adminStats) ---------- */
+/* ---------- Admin (alur live: login, adminList, adminSave, adminDelete, adminColumn, adminUpload, adminStats) ---------- */
 const ADM = {
   'Promos': { t: 'Promo', help: 'Highlight karusel di halaman depan. Gambar rasio 4:5. Rincian: satu poin per baris.', cols: ['title', 'category', 'discountDetails', 'isActive'], f: [['title', 'Judul highlight', 'text'], ['category', 'Kategori', 'sel:Promo,Layanan Kamar,Program Unggulan,Fasilitas,Info'], ['description', 'Deskripsi singkat', 'area'], ['details', 'Rincian (satu poin per baris)', 'area6'], ['discountDetails', 'Keterangan singkat', 'text'], ['price', 'Harga (Rp, opsional)', 'num'], ['bannerUrl', 'Gambar highlight (URL atau unggah)', 'img'], ['startDate', 'Mulai (kosong = selalu tampil)', 'date'], ['endDate', 'Berakhir', 'date'], ['isActive', 'Tampilkan di website', 'bool']] },
   'MCU': { t: 'Paket MCU', help: 'Rincian pemeriksaan: satu per baris.', cols: ['name', 'category', 'total', 'isActive'], f: [['name', 'Nama paket', 'text'], ['category', 'Kategori', 'text'], ['items', 'Rincian pemeriksaan (satu per baris)', 'area10'], ['total', 'Total (Rp)', 'num'], ['isActive', 'Tampilkan di website', 'bool']] },
   'Packages': { t: 'Paket Layanan', help: 'Baris rincian yang berakhiran titik dua (:) tampil sebagai sub-judul. Pilihan harga: NAMA|HARGA, satu per baris.', cols: ['name', 'category', 'isActive'], f: [['name', 'Nama paket', 'text'], ['category', 'Kategori', 'text'], ['description', 'Deskripsi singkat', 'area'], ['details', 'Rincian (satu poin per baris)', 'area10'], ['options', 'Pilihan & harga (NAMA|HARGA per baris)', 'area6'], ['terms', 'Syarat dan ketentuan (per baris)', 'area6'], ['note', 'Catatan', 'text'], ['isActive', 'Tampilkan di website', 'bool']] },
-  'Doctors': { t: 'Jadwal Dokter', help: 'Diisi otomatis dari website Hermina (tiap jam, atau tombol Sinkronkan). Ubahan manual akan tertimpa kecuali Pengaturan doctor_sync diisi off.', cols: ['name', 'specialization', 'day', 'schedule', 'payer'], f: [['name', 'Nama dokter', 'text'], ['specialization', 'Spesialisasi', 'text'], ['day', 'Hari', 'sel:' + DAYS.join(',')], ['schedule', 'Jam praktek (mis. 09.00-12.00)', 'text'], ['payer', 'Poliklinik', 'sel:Non BPJS,BPJS'], ['photoUrl', 'URL foto (opsional)', 'url']] },
+  'Doctors': { t: 'Jadwal Dokter', simrs: true, help: 'Daftar dokter mengikuti SIM-RS.', cols: [], f: [] },
   'Contacts': { t: 'Kontak WhatsApp', help: 'Petugas yang dihubungi pasien. Pilih keperluannya. Maksimal 10 kontak, minimal 1 aktif.', cols: ['label', 'number', 'purposes', 'isActive'], f: [['label', 'Nama petugas', 'text'], ['number', 'Nomor WhatsApp (08... atau 62...)', 'text'], ['purposes', 'Untuk keperluan', 'multi'], ['isActive', 'Aktif', 'bool']] },
   'Tarif': { t: 'Tarif Harga', help: 'Database harga untuk pertanyaan pasien (harga angka saja). Hanya yang Aktif yang dijawab ke pasien.', cols: ['name', 'category', 'price', 'isActive'], f: [['name', 'Nama layanan/tindakan', 'text'], ['category', 'Kategori', 'text'], ['price', 'Harga (Rp)', 'num'], ['note', 'Catatan (syarat, keterangan)', 'area'], ['isActive', 'Aktif (boleh dijawab)', 'bool']] },
   'Notifs': { t: 'Notifikasi', help: 'Pemberitahuan di lonceng website. Terisi otomatis saat promo/paket/tarif diubah; tambah manual untuk fitur baru.', cols: ['title', 'body', 'date', 'isActive'], f: [['title', 'Judul', 'text'], ['body', 'Isi singkat', 'area'], ['isActive', 'Tampilkan', 'bool']] },
@@ -1800,8 +1725,17 @@ async function loadAdmin() {
   const ca = $('colAdd'), cd = $('colDel');
   if (ca) ca.addEventListener('click', () => colOp('add'));
   if (cd) cd.addEventListener('click', () => colOp('delete'));
-  $('adminSync').style.display = A.sheet === 'Doctors' ? '' : 'none';
-  $('adminAdd').style.display = cfg.stats ? 'none' : '';
+  $('adminSync').style.display = 'none'; /* sinkron web Hermina tidak dipakai lagi */
+  $('adminAdd').style.display = (cfg.stats || cfg.simrs) ? 'none' : '';
+  if (cfg.simrs) {
+    /* ALL IN SIM-RS: sheet Doctors di database tidak dibaca website,
+       jadi tidak ditampilkan/diedit di sini agar tidak ada yang
+       mengubah sumber yang sudah tidak dipakai. */
+    $('adminTableWrap').style.display = 'none';
+    $('statsBox').style.display = '';
+    $('statsBox').innerHTML = '<p class="hint">Daftar dokter mengikuti SIM-RS. Nama, klinik, spesialisasi, hari, jam, dan penjamin dokter diambil dari data sinkron SIM-RS, bukan dari database website. Perubahan jadwal dilakukan di SIM-RS dan tampil setelah sinkronisasi berikutnya.</p>';
+    return;
+  }
   if (cfg.stats) { $('adminTableWrap').style.display = 'none'; $('statsBox').style.display = ''; loadStats(); return; }
   $('adminTableWrap').style.display = ''; $('statsBox').style.display = 'none';
   $('adminBody').innerHTML = '<tr><td class="hint" style="padding:14px">Memuat...</td></tr>';
@@ -1872,6 +1806,7 @@ function fieldHtml(f, val) {
   return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" type="${type === 'num' ? 'number' : type === 'date' ? 'date' : 'text'}" value="${esc(val == null ? '' : val)}"></div>`;
 }
 function openEdit(row) {
+  if (ADM[A.sheet].simrs) return; /* daftar dokter mengikuti SIM-RS */
   A.edit = row || null;
   const cfg = ADM[A.sheet];
   $('editTitle').textContent = (row ? 'Ubah ' : 'Tambah ') + cfg.t;
@@ -1902,6 +1837,7 @@ async function pickImg(field, input) {
 }
 async function saveEdit(ev) {
   ev.preventDefault();
+  if (ADM[A.sheet].simrs) return;
   const cfg = ADM[A.sheet];
   const row = {};
   if (A.edit) row[KEYF(A.sheet)] = A.edit[KEYF(A.sheet)];
@@ -1921,6 +1857,7 @@ async function saveEdit(ev) {
   btn.disabled = false; btn.textContent = 'Simpan';
 }
 async function deleteEdit() {
+  if (ADM[A.sheet].simrs) return;
   if (!A.edit || !confirm('Hapus data ini?')) return;
   const r = await apiPost({ action: 'adminDelete', token: S.token, sheet: A.sheet, id: A.edit[KEYF(A.sheet)] }).catch(() => ({}));
   if (r.success) { closeSheets(); toast('Data dihapus.'); afterChange(); }
@@ -1933,17 +1870,7 @@ async function colOp(op) {
   if (r.success) { toast('Kolom diperbarui.'); loadAdmin(); }
   else toast('Gagal: ' + (r.error || 'tidak diketahui'), 3500);
 }
-async function syncDoctors() {
-  const btn = $('adminSync');
-  btn.disabled = true;
-  toast('Menyinkronkan jadwal dokter…', 5000);
-  try {
-    const r = await apiPost({ action: 'adminSyncDoctors', token: S.token });
-    toast(r.success ? r.message : 'Gagal: ' + r.error, 6000);
-    if (r.success) afterChange();
-  } catch (e) { toast('Gagal: ' + e.message, 4000); }
-  btn.disabled = false;
-}
+async function syncDoctors() { /* nonaktif: daftar dokter mengikuti SIM-RS */ }
 function afterChange() { loadAdmin(); loadAll(true); }
 function forceLogout() {
   S.token = ''; S.admin = null;
@@ -2151,7 +2078,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.addEventListener('afya-jadwal-gagal', () => {
     AFYA_GAGAL = true;
-    renderJadwalUpdate();
+    buildGroups(); renderDoctors(); renderPopDocs(); renderJadwalUpdate();
   });
   setTimeout(() => { if (/^#dr=/.test(location.hash)) { toast('Jadwal dokter tidak ditemukan.', 3000); history.replaceState(null, '', location.pathname + location.search); } }, 15000);
 });
