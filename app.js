@@ -417,10 +417,12 @@ async function loadAll(silent) {
     S.set = Object.assign({}, DEFAULT_SET, st || {});
     try { localStorage.setItem('hm_cache', JSON.stringify({ p, m, k, c, s: st })); } catch (e) {}
     LOAD_FAILED = false;
+    DATA_BACKEND_SIAP_ = true;
     buildGroups(); renderAll();
   } catch (e) {
     LOAD_FAILED = !S.promos.length && !S.packages.length;
     if (LOAD_FAILED && !silent) toast('Gagal memuat data dari server. Periksa koneksi Anda.', 4000);
+    DATA_BACKEND_SIAP_ = true;
     renderAll();
   }
 }
@@ -436,39 +438,314 @@ function activePromos() {
   return S.promos.filter(p => String(p.isActive) !== 'false' && p.isActive !== false &&
     (!p.startDate || String(p.startDate).slice(0, 10) <= today) && (!p.endDate || String(p.endDate).slice(0, 10) >= today));
 }
+/* ---------- Deep link + mesin share bersama (hm-v33) ----------
+   Kunci item: id bila ada, selain itu slug nama ternormalisasi.
+   Dokter: #dr=<nama>~<klinik> (tautan lama #dr=<nama> dan
+   #dr=<nama>~bpjs tetap bekerja, lihat gi()). Paket #paket=,
+   promo #promo=, MCU #mcu=. */
+const slugKunci_ = s => namaNorm_(s).replace(/ /g, '-');
+function kunciItem_(it, fieldNama) {
+  const id = it && it.id != null ? String(it.id).trim() : '';
+  if (id) return encodeURIComponent(id);
+  return slugKunci_(it && it[fieldNama || 'name']);
+}
+function cariItem_(list, kunci, fieldNama) {
+  let k = String(kunci || '');
+  try { k = decodeURIComponent(k); } catch (e) {}
+  if (!k || !Array.isArray(list)) return -1;
+  let i = list.findIndex(it => it && it.id != null && String(it.id) === k);
+  if (i >= 0) return i;
+  const slug = slugKunci_(k), norm = namaNorm_(k);
+  i = list.findIndex(it => it && slugKunci_(it[fieldNama || 'name']) === slug);
+  if (i >= 0) return i;
+  return list.findIndex(it => it && namaNorm_(it[fieldNama || 'name']) === norm);
+}
+const urlDasar_ = () => location.origin + location.pathname;
+function urlItem_(kind, idx) {
+  const it = kind === 'mcu' ? S.mcu[idx] : kind === 'promo' ? S.promos[idx] : S.packages[idx];
+  if (!it) return urlDasar_();
+  const param = kind === 'mcu' ? 'mcu' : kind === 'promo' ? 'promo' : 'paket';
+  return urlDasar_() + '#' + param + '=' + kunciItem_(it, kind === 'promo' ? 'title' : 'name');
+}
+const SHARE_SVG_ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+function labelShareItem_(kind, it) {
+  const nama = istilahTampil_(kind === 'promo' ? (it && it.title) : (it && it.name)) || '';
+  if (kind === 'dokter') return 'jadwal ' + nama;
+  if (kind === 'promo') return /^promo\b/i.test(nama) ? nama : 'Promo ' + nama;
+  if (kind === 'mcu') return /^paket mcu\b/i.test(nama) ? nama : 'Paket MCU ' + nama;
+  return /^paket\b/i.test(nama) ? nama : 'Paket ' + nama;
+}
+function shareBtnHtml_(kind, idx, label, ikonSaja) {
+  return `<button type="button" class="btn ghost share-btn${ikonSaja ? ' share-ikon' : ''}" data-share-kind="${kind}" data-share-idx="${idx}" aria-label="Bagikan ${esc(label)}">${SHARE_SVG_}${ikonSaja ? '' : '<span>Bagikan</span>'}</button>`;
+}
+function ikatShare_(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-share-kind]').forEach(b => {
+    if (b.dataset.shareTerikat) return;
+    b.dataset.shareTerikat = '1';
+    b.addEventListener('click', e => { e.stopPropagation(); shareItem_(b.dataset.shareKind, +b.dataset.shareIdx); });
+  });
+}
+function catatShare_(payload, method) {
+  try { if (window.trackEvent) trackEvent('share', payload.label, { kind: payload.kind, method }); } catch (e) {}
+}
+function payloadDokter_(g) {
+  const baris = ['Jadwal ' + g.name + ' — RS Hermina Balikpapan'];
+  const sub = [g.spec, g.clinic].filter(Boolean).join(' · ');
+  if (sub) baris.push(sub);
+  if (labelPoli_(g)) baris.push('Penjamin: ' + labelPoli_(g));
+  let keterangan = '';
+  try {
+    const r = window.rentangStatusDokter_ ? rentangStatusDokter_(g.name, g.clinic || '') : [];
+    if (r && r[0] && r[0].keterangan) keterangan = String(r[0].keterangan).trim();
+    var statusJenis = r && r[0] ? r[0].status : '';
+  } catch (e) { keterangan = ''; }
+  if (g.holidayOnly) {
+    baris.push('Status: Tidak praktek.' + (keterangan ? ' ' + keterangan : ' Belum ada jadwal praktek reguler.'));
+  } else {
+    const jadwal = DAYS.filter(d => g.days[d]).map(d => d + ' ' + g.days[d]).join('; ');
+    if (jadwal) baris.push('Jadwal: ' + jadwal + (/\bWITA\b/i.test(jadwal) ? '' : ' WITA'));
+    if (keterangan) {
+      const awalan = statusJenis === 'TIDAK_PRAKTEK' ? 'Tidak praktek: '
+        : statusJenis === 'BERUBAH_SEMENTARA' ? 'Jadwal berubah sementara: ' : '';
+      baris.push('Status: ' + awalan + keterangan);
+    }
+  }
+  baris.push(isJkn_(g)
+    ? 'Pendaftaran melalui aplikasi Mobile JKN.'
+    : 'Booking melalui katalog ini atau WhatsApp petugas.');
+  return { kind: 'dokter', label: g.name, title: 'Jadwal ' + g.name,
+    text: istilahTampil_(baris.join('\n')), url: urlDasar_() + '#dr=' + drKey(g) };
+}
+function payloadItem_(kind, idx) {
+  const it = kind === 'mcu' ? S.mcu[idx] : kind === 'promo' ? S.promos[idx] : S.packages[idx];
+  if (!it) return null;
+  const nama = kind === 'promo' ? it.title : it.name;
+  const baris = [nama + ' — RS Hermina Balikpapan'];
+  if (it.category) baris.push('Kategori: ' + it.category);
+  if (kind === 'pkg') {
+    const harga = pkgPrice(it);
+    if (harga) {
+      baris.push('Harga mulai ' + rp(harga));
+      const termurah = opts(it).filter(o => o.price > 0).sort((a, b) => a.price - b.price)[0];
+      if (termurah && termurah.label) baris.push('Pilihan termurah: ' + termurah.label + ' (' + rp(termurah.price) + ')');
+    } else baris.push('Harga: lihat rincian di katalog.');
+    if (it.poster) baris.push('Brosur tersedia di katalog.');
+  } else if (kind === 'promo') {
+    if (it.price) baris.push('Harga: ' + rp(it.price));
+    if (it.discountDetails) baris.push('Diskon: ' + it.discountDetails);
+    const tgl = v => { const s = String(v || '').slice(0, 10); return validYmd_(s) ? tglIndonesia_(s) : s; };
+    if (it.startDate || it.endDate)
+      baris.push('Periode: ' + [tgl(it.startDate), tgl(it.endDate)].filter(Boolean).join(' – '));
+  } else {
+    baris.push(lines(it.items).length + ' pemeriksaan');
+    if (it.total) baris.push('Total: ' + rp(it.total));
+  }
+  return { kind, label: nama, title: nama, text: istilahTampil_(baris.join('\n')), url: urlItem_(kind, idx) };
+}
+function shareItem_(kind, idx) {
+  const payload = kind === 'dokter'
+    ? (S.groups[idx] ? payloadDokter_(S.groups[idx]) : null)
+    : payloadItem_(kind, idx);
+  if (payload) doShare_(payload);
+}
+let SHARE_AKTIF_ = null;
+async function doShare_(payload) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: payload.title, text: payload.text, url: payload.url });
+      catatShare_(payload, 'web-share');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; /* pengguna membatalkan: diam */
+      /* gagal lain: lanjut ke sheet cadangan */
+    }
+  }
+  bukaShareFallback_(payload);
+}
+async function salinTeks_(teks) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(teks);
+      return true;
+    }
+  } catch (e) { /* lanjut fallback textarea */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = teks;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, teks.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return !!ok;
+  } catch (e) { return false; }
+}
+let SHARE_RETURN_ = null;
+function bukaShareFallback_(payload) {
+  const box = $('shareFallback');
+  if (!box) { /* tanpa sheet cadangan: salin langsung */
+    salinTeks_(payload.text + '\n' + payload.url).then(ok => {
+      if (ok) catatShare_(payload, 'salin');
+      toast(ok ? 'Tautan disalin.' : payload.url, ok ? 2600 : 5000);
+    });
+    return;
+  }
+  SHARE_AKTIF_ = payload;
+  SHARE_RETURN_ = document.activeElement;
+  $('sharePreview').textContent = payload.text + '\n' + payload.url;
+  const wa = $('shareWaBtn');
+  wa.href = 'https://wa.me/?text=' + encodeURIComponent(payload.text + '\n' + payload.url);
+  if (!box.dataset.terikat) {
+    box.dataset.terikat = '1';
+    wa.addEventListener('click', () => { if (SHARE_AKTIF_) catatShare_(SHARE_AKTIF_, 'whatsapp'); });
+    $('shareCopyBtn').addEventListener('click', async () => {
+      if (!SHARE_AKTIF_) return;
+      const ok = await salinTeks_(SHARE_AKTIF_.text + '\n' + SHARE_AKTIF_.url);
+      if (ok) catatShare_(SHARE_AKTIF_, 'salin');
+      toast(ok ? 'Tautan disalin.' : 'Gagal menyalin tautan. Salin manual dari pratinjau di atas.', ok ? 2600 : 4000);
+      if (ok) tutupShareFallback_();
+    });
+    $('shareCloseBtn').addEventListener('click', tutupShareFallback_);
+    box.addEventListener('click', e => { if (e.target === box) tutupShareFallback_(); });
+  }
+  box.hidden = false; box.classList.add('show');
+  const salin = $('shareCopyBtn'); if (salin) salin.focus({ preventScroll: true });
+}
+function tutupShareFallback_() {
+  const box = $('shareFallback');
+  if (!box || !box.classList.contains('show')) return;
+  box.classList.remove('show'); box.hidden = true;
+  SHARE_AKTIF_ = null;
+  if (SHARE_RETURN_ && SHARE_RETURN_.isConnected !== false) {
+    try { SHARE_RETURN_.focus({ preventScroll: true }); } catch (e) {}
+  }
+  SHARE_RETURN_ = null;
+}
+
+/* ---------- Highlight terpadu: semua paket + promo aktif ---------- */
+function highlightItems_() {
+  const paket = S.packages.map((p, i) => ({
+    kind: 'pkg', idx: i, item: p, title: p.name,
+    category: p.category || 'Paket Layanan', desc: p.description || '', poster: !!p.poster
+  }));
+  const namaPaket = new Set(paket.map(h => namaNorm_(h.title)));
+  const promo = activePromos()
+    .filter(p => !namaPaket.has(namaNorm_(p.title)))
+    .map(p => ({
+      kind: 'promo', idx: S.promos.indexOf(p), item: p, title: p.title,
+      category: p.category || 'Promo', desc: p.description || '', poster: false
+    }));
+  /* Berposter dulu, lalu tanpa poster, lalu promo; urutan asli
+     dipertahankan di dalam tiap kelompok. Tidak ada paket tertinggal. */
+  return paket.filter(h => h.poster).concat(paket.filter(h => !h.poster), promo);
+}
+function highlightTampil_() {
+  const semua = highlightItems_();
+  if (S.hlCat && !semua.some(h => h.category === S.hlCat)) S.hlCat = '';
+  return semua.filter(h => !S.hlCat || h.category === S.hlCat);
+}
+function hargaHighlight_(h) {
+  if (h.kind === 'pkg') return pkgPrice(h.item) ? 'Mulai ' + rp(pkgPrice(h.item)) : 'Lihat rincian';
+  return h.item.price ? rp(h.item.price) : (h.item.discountDetails || 'Lihat rincian');
+}
+const ubinHighlightHtml_ = h =>
+  `<div class="hl-tile" aria-hidden="true"><span>${esc(initials(h.title))}</span></div>`;
+const mediaHighlightHtml_ = h => h.poster ? posterPaketHtml_(h.item) : ubinHighlightHtml_(h);
+let CAR_SWIPE_AT_ = 0;
+function ikatCarouselNav_() {
+  const car = $('carousel');
+  if (!car || car.dataset.navTerikat) return;
+  car.dataset.navTerikat = '1';
+  const prev = $('carPrev'), next = $('carNext');
+  if (prev) prev.addEventListener('click', () => { goSlide(S.slide - 1); restartTimer(); });
+  if (next) next.addEventListener('click', () => { goSlide(S.slide + 1); restartTimer(); });
+  let mulai = null;
+  const catatMulai = (x, y) => { mulai = { x, y, t: Date.now() }; };
+  const catatSelesai = (x, y) => {
+    if (!mulai) return;
+    const dx = x - mulai.x, dy = y - mulai.y;
+    mulai = null;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+      CAR_SWIPE_AT_ = Date.now();
+      goSlide(S.slide + (dx < 0 ? 1 : -1));
+      restartTimer();
+    }
+  };
+  car.addEventListener('pointerdown', e => catatMulai(e.clientX, e.clientY), { passive: true });
+  car.addEventListener('pointerup', e => catatSelesai(e.clientX, e.clientY), { passive: true });
+  car.addEventListener('pointercancel', () => { mulai = null; }, { passive: true });
+  /* Sentuh untuk peramban tanpa PointerEvent; dedupe dgn pointer di atas. */
+  car.addEventListener('touchstart', e => {
+    if (window.PointerEvent) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (t) catatMulai(t.clientX, t.clientY);
+  }, { passive: true });
+  car.addEventListener('touchend', e => {
+    if (window.PointerEvent) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (t) catatSelesai(t.clientX, t.clientY);
+  }, { passive: true });
+  /* Klik sisa sesudah swipe (termasuk poster) tidak boleh membuka apa pun. */
+  car.addEventListener('click', e => {
+    if (Date.now() - CAR_SWIPE_AT_ < 350) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+}
 function renderCarousel() {
-  const list = activePromos().filter(p => !S.hlCat || (p.category || 'Promo') === S.hlCat);
+  const list = highlightTampil_();
   const track = $('carTrack'), dots = $('carDots');
   if (!track) return;
-  track.innerHTML = list.map((p, i) => `
-    <div class="slide" data-slide="${i}" style="background:linear-gradient(135deg,#0b7a4a,#065c38)">
-      <small>${esc(istilahTampil_(p.category || 'Promo'))}</small><h2>${esc(istilahTampil_(p.title))}</h2>
-      <p>${esc(p.description || '')}</p>
-      ${p.price ? `<div class="price">${rp(p.price)}</div>` : (p.discountDetails ? `<div class="price">${esc(p.discountDetails)}</div>` : '')}
+  track.innerHTML = list.map((h, i) => `
+    <div class="slide hl-slide" data-slide="${i}" style="background:linear-gradient(135deg,#0b7a4a,#065c38)">
+      <div class="hl-slide-media">${mediaHighlightHtml_(h)}</div>
+      <div class="hl-slide-body">
+        <small>${esc(istilahTampil_(h.category))}</small>
+        <h2><button type="button" class="hl-title-btn" data-hl-detail="${h.kind}:${h.idx}">${esc(istilahTampil_(h.title))}</button></h2>
+        <p>${esc(istilahTampil_(h.desc))}</p>
+        <div class="price">${esc(hargaHighlight_(h))}</div>
+        <div class="hl-slide-actions">
+          <button type="button" class="hl-detail-btn" data-hl-detail="${h.kind}:${h.idx}" aria-label="Lihat detail ${esc(labelShareItem_(h.kind, h.item))}">Detail</button>
+          ${shareBtnHtml_(h.kind, h.idx, labelShareItem_(h.kind, h.item), true)}
+        </div>
+      </div>
     </div>`).join('');
-  dots.innerHTML = list.map((_, i) => `<span class="${i === S.slide ? 'on' : ''}"></span>`).join('');
+  if (dots) {
+    /* Dots disembunyikan bila item banyak agar tidak overflow; counter tetap. */
+    dots.style.display = list.length > 12 ? 'none' : '';
+    dots.innerHTML = list.length > 12 ? ''
+      : list.map((_, i) => `<span class="${i === S.slide ? 'on' : ''}"></span>`).join('');
+  }
   $('carCount').textContent = list.length ? (Math.min(S.slide + 1, list.length) + ' / ' + list.length) : '';
+  track.querySelectorAll('[data-hl-detail]').forEach(b => b.addEventListener('click', () => {
+    const [kind, idx] = b.dataset.hlDetail.split(':');
+    showItem(kind, +idx);
+  }));
   track.querySelectorAll('.slide').forEach((el, i) => {
-    el.setAttribute('role', 'button'); el.tabIndex = 0;
-    el.setAttribute('aria-label', 'Lihat promo: ' + ((list[i] && list[i].title) || 'Promo'));
-    el.addEventListener('click', () => showItem('promo', activePromos().indexOf(list[i])));
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showItem('promo', activePromos().indexOf(list[i])); } });
+    el.addEventListener('click', e => {
+      if (e.target.closest('button,a')) return; /* poster/share/detail punya aksi sendiri */
+      showItem(list[i].kind, list[i].idx);
+    });
   });
+  ikatPoster_(track);
+  ikatShare_(track);
+  ikatCarouselNav_();
   goSlide(Math.min(S.slide, Math.max(0, list.length - 1)), true);
   restartTimer();
-  /* chips kategori highlight */
-  const cats = [...new Set(activePromos().map(p => p.category || 'Promo'))];
+  /* chips kategori dari daftar terpadu */
+  const cats = [...new Set(highlightItems_().map(h => h.category))];
   $('hlChips').innerHTML = cats.length > 1 ? [''].concat(cats).map(c =>
-    `<button type="button" class="chip ${S.hlCat === c ? 'on' : ''}" data-hl="${esc(c)}" aria-pressed="${S.hlCat === c}">${c === '' ? 'Semua Highlight' : esc(c)}</button>`).join('') : '';
+    `<button type="button" class="chip ${S.hlCat === c ? 'on' : ''}" data-hl="${esc(c)}" aria-pressed="${S.hlCat === c}">${c === '' ? 'Semua Highlight' : esc(istilahTampil_(c))}</button>`).join('') : '';
   $('hlChips').querySelectorAll('[data-hl]').forEach(b => b.addEventListener('click', () => { S.hlCat = b.dataset.hl; S.slide = 0; renderCarousel(); }));
 }
 function goSlide(i, skipAnim) {
-  const list = activePromos().filter(p => !S.hlCat || (p.category || 'Promo') === S.hlCat);
+  const list = highlightTampil_();
   if (!list.length) return;
   S.slide = (i + list.length) % list.length;
   const track = $('carTrack');
   track.style.transform = `translateX(-${S.slide * 100}%)`;
-  $('carDots').querySelectorAll('span').forEach((d, j) => d.classList.toggle('on', j === S.slide));
+  const dots = $('carDots');
+  if (dots) dots.querySelectorAll('span').forEach((d, j) => d.classList.toggle('on', j === S.slide));
   $('carCount').textContent = (S.slide + 1) + ' / ' + list.length;
 }
 const REDUCED_MOTION = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -479,19 +756,33 @@ function restartTimer() {
 }
 function renderPromoGrid() {
   const el = $('promoGrid'); if (!el) return;
-  const list = activePromos();
-  el.innerHTML = list.length ? list.map(p => `
-    <div class="promo p1">
-      <small>${esc(istilahTampil_(p.category || 'Promo'))}</small><h3>${esc(istilahTampil_(p.title))}</h3>
-      <p>${esc(p.description || '')}</p>
-      ${p.price ? `<div class="price">${rp(p.price)}</div>` : ''}
-      <div class="paket-btns" style="margin-top:10px">
-        <button type="button" class="btn ghost" data-promo-detail="${S.promos.indexOf(p)}">Detail</button>
-        <button type="button" class="btn primary" data-promo-order="${S.promos.indexOf(p)}">Pesan</button>
+  const list = highlightItems_();
+  el.innerHTML = list.length ? list.map(h => `
+    <article class="promo hl-card">
+      ${mediaHighlightHtml_(h)}
+      <div class="hl-card-body">
+        <small>${esc(istilahTampil_(h.category))}</small>
+        <h3>${esc(istilahTampil_(h.title))}</h3>
+        <p>${esc(istilahTampil_(h.desc))}</p>
+        <div class="price">${esc(hargaHighlight_(h))}</div>
+        <div class="paket-btns hl-btns">
+          <button type="button" class="btn ghost" data-hl-detail="${h.kind}:${h.idx}" aria-label="Lihat detail ${esc(labelShareItem_(h.kind, h.item))}">Detail</button>
+          <button type="button" class="btn primary" data-hl-order="${h.kind}:${h.idx}" aria-label="Pesan ${esc(labelShareItem_(h.kind, h.item))}">Pesan</button>
+          ${shareBtnHtml_(h.kind, h.idx, labelShareItem_(h.kind, h.item))}
+        </div>
       </div>
-    </div>`).join('') : (LOAD_FAILED ? '<p class="hint">Gagal memuat promo. Periksa koneksi Anda, lalu muat ulang halaman.</p>' : '<p class="hint">Belum ada promo aktif saat ini.</p>');
-  el.querySelectorAll('[data-promo-detail]').forEach(b => b.addEventListener('click', () => showItem('promo', +b.dataset.promoDetail)));
-  el.querySelectorAll('[data-promo-order]').forEach(b => b.addEventListener('click', () => openOrder('promo', +b.dataset.promoOrder)));
+    </article>`).join('')
+    : (LOAD_FAILED ? '<p class="hint">Gagal memuat highlight. Periksa koneksi Anda, lalu muat ulang halaman.</p>' : '<p class="hint">Belum ada paket atau promo saat ini.</p>');
+  el.querySelectorAll('[data-hl-detail]').forEach(b => b.addEventListener('click', () => {
+    const [kind, idx] = b.dataset.hlDetail.split(':');
+    showItem(kind, +idx);
+  }));
+  el.querySelectorAll('[data-hl-order]').forEach(b => b.addEventListener('click', () => {
+    const [kind, idx] = b.dataset.hlOrder.split(':');
+    openOrder(kind, +idx);
+  }));
+  ikatPoster_(el);
+  ikatShare_(el);
 }
 
 /* ---------- Chips kategori generik ---------- */
@@ -514,14 +805,16 @@ function renderMcu() {
       <p class="paket-desc">${lines(m.items).length} pemeriksaan</p>
       <div class="paket-foot"><div class="paket-price"><b>${rp(m.total)}</b></div>
       <div class="paket-btns">
-        <button type="button" class="btn ghost" data-mcu-detail="${i}">Rincian</button>
-        <button type="button" class="btn primary" data-mcu-order="${i}">Pesan</button>
+        <button type="button" class="btn ghost" data-mcu-detail="${i}" aria-label="Lihat rincian ${esc(labelShareItem_('mcu', m))}">Rincian</button>
+        <button type="button" class="btn primary" data-mcu-order="${i}" aria-label="Pesan ${esc(labelShareItem_('mcu', m))}">Pesan</button>
+        ${shareBtnHtml_('mcu', i, labelShareItem_('mcu', m))}
       </div></div>
     </div>`).join('');
   $('mcuEmpty').textContent = LOAD_FAILED ? 'Gagal memuat paket MCU. Periksa koneksi Anda, lalu muat ulang halaman.' : 'Tidak ada paket MCU yang cocok. Coba kata kunci atau kategori lain.';
   $('mcuEmpty').style.display = list.length ? 'none' : 'block';
   $('mcuGrid').querySelectorAll('[data-mcu-detail]').forEach(b => b.addEventListener('click', () => showItem('mcu', +b.dataset.mcuDetail)));
   $('mcuGrid').querySelectorAll('[data-mcu-order]').forEach(b => b.addEventListener('click', () => openOrder('mcu', +b.dataset.mcuOrder)));
+  ikatShare_($('mcuGrid'));
 }
 
 /* ---------- Paket Layanan ---------- */
@@ -541,8 +834,9 @@ function renderPkgs() {
       <p class="paket-desc">${esc(istilahTampil_(p.description || ''))}</p>
       <div class="paket-foot"><div class="paket-price">${pkgPrice(p) ? '<b>' + rp(pkgPrice(p)) + '</b>' : '<b>Lihat rincian</b>'}</div>
       <div class="paket-btns">
-        <button type="button" class="btn ghost" data-pkg-detail="${i}">Detail</button>
-        <button type="button" class="btn primary" data-pkg-order="${i}">Pesan</button>
+        <button type="button" class="btn ghost" data-pkg-detail="${i}" aria-label="Lihat detail ${esc(labelShareItem_('pkg', p))}">Detail</button>
+        <button type="button" class="btn primary" data-pkg-order="${i}" aria-label="Pesan ${esc(labelShareItem_('pkg', p))}">Pesan</button>
+        ${shareBtnHtml_('pkg', i, labelShareItem_('pkg', p))}
       </div></div>
     </div>`).join('');
   $('pkgEmpty').textContent = LOAD_FAILED ? 'Gagal memuat paket layanan. Periksa koneksi Anda, lalu muat ulang halaman.' : 'Tidak ada paket layanan yang cocok. Coba kata kunci atau kategori lain.';
@@ -550,6 +844,7 @@ function renderPkgs() {
   $('pkgGrid').querySelectorAll('[data-pkg-detail]').forEach(b => b.addEventListener('click', () => showItem('pkg', +b.dataset.pkgDetail)));
   $('pkgGrid').querySelectorAll('[data-pkg-order]').forEach(b => b.addEventListener('click', () => openOrder('pkg', +b.dataset.pkgOrder)));
   ikatPoster_($('pkgGrid'));
+  ikatShare_($('pkgGrid'));
 }
 
 /* ---------- Detail paket/promo (sheet) ---------- */
@@ -585,6 +880,8 @@ function showItem(kind, idx) {
     posterWrap.hidden = !posterWrap.innerHTML;
     ikatPoster_(posterWrap);
   }
+  const paketShare = $('paketShareBtn');
+  if (paketShare) paketShare.setAttribute('aria-label', 'Bagikan ' + labelShareItem_(kind, it));
   $('paketIsi').outerHTML = '<div id="paketIsi">' + isi + '</div>';
   $('paketTerms').innerHTML = terms;
   openSheet('sheetPaket');
@@ -855,8 +1152,8 @@ function docCardHtml(g, i) {
         : isJkn_(g)
         ? `<button type="button" class="btn primary" data-jkn="1">Daftar via Mobile JKN</button>`
         : `<button type="button" class="btn primary" data-book="${i}">Booking</button>`}
-      <button type="button" class="btn ghost" data-doc-open="${i}">Detail</button>
-      <button type="button" class="btn ghost" data-doc-share="${i}">Bagikan</button>
+      <button type="button" class="btn ghost" data-doc-open="${i}" aria-label="Lihat detail jadwal ${esc(g.name)}">Detail</button>
+      ${shareBtnHtml_('dokter', i, 'jadwal ' + g.name)}
     </div>
   </div>`;
 }
@@ -877,7 +1174,7 @@ function bindDocButtons(root) {
   root.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => bookDoctor(+b.dataset.book)));
   root.querySelectorAll('[data-jkn]').forEach(b => b.addEventListener('click', openJKN));
   root.querySelectorAll('[data-doc-open]').forEach(b => b.addEventListener('click', () => openDoctor(+b.dataset.docOpen)));
-  root.querySelectorAll('[data-doc-share]').forEach(b => b.addEventListener('click', () => shareDoctor(+b.dataset.docShare)));
+  ikatShare_(root);
 }
 function renderPopDocs() {
   const el = $('popDocs'); if (!el) return;
@@ -899,7 +1196,8 @@ function renderPopDocs() {
     <div class="doc-actions">${isJkn_(g)
       ? '<button type="button" class="btn primary" data-jkn="1">Daftar via Mobile JKN</button>'
       : `<button type="button" class="btn primary" data-book="${i}">Booking</button>`}
-      <button type="button" class="btn ghost" data-doc-open="${i}">Detail</button></div></div>`).join('')
+      <button type="button" class="btn ghost" data-doc-open="${i}" aria-label="Lihat detail jadwal ${esc(g.name)}">Detail</button>
+      ${shareBtnHtml_('dokter', i, 'jadwal ' + g.name)}</div></div>`).join('')
     : (keadaanJadwalKosong_() || '<p class="hint">Tidak ada jadwal praktek hari ini.</p>');
   bindDocButtons(el); bindRetryJadwal_(el);
 }
@@ -940,11 +1238,28 @@ function bindTanggal_() {
 }
 
 /* ---------- Detail dokter & bagikan (seperti live: #dr=) ---------- */
-const drKey = g => encodeURIComponent(g.name).replace(/'/g, '%27') + (g.payer === 'BPJS' ? '~bpjs' : '');
+/* Format baru menyertakan klinik agar grup tepat; tanpa klinik
+   (data lama) BPJS tetap ditandai ~bpjs seperti tautan lama. */
+const drKey = g => encodeURIComponent(g.name).replace(/'/g, '%27') +
+  (g.clinic ? '~' + encodeURIComponent(g.clinic).replace(/'/g, '%27')
+    : (g.payer === 'BPJS' ? '~bpjs' : ''));
 function gi(key) {
   try {
-    const bpjs = /~bpjs$/.test(key);
-    const name = decodeURIComponent(key.replace(/~bpjs$/, ''));
+    const bagian = String(key || '').split('~');
+    const name = decodeURIComponent(bagian[0] || '');
+    const sisa = bagian.slice(1).join('~');
+    if (sisa && sisa !== 'bpjs') {
+      /* Format baru: nama + klinik persis, lalu ternormalisasi persis. */
+      const clinic = decodeURIComponent(sisa);
+      let i = S.groups.findIndex(g => g.name === name && (g.clinic || '') === clinic);
+      if (i < 0) {
+        const nn = namaNorm_(name), nc = namaNorm_(clinic);
+        i = S.groups.findIndex(g => namaNorm_(g.name) === nn && namaNorm_(g.clinic || '') === nc);
+      }
+      if (i >= 0) return i;
+      /* Klinik tak cocok (data berubah): jatuh ke pencarian nama di bawah. */
+    }
+    const bpjs = sisa === 'bpjs';
     let i = S.groups.findIndex(g => g.name === name && (g.payer === 'BPJS') === bpjs);
     if (i < 0) i = S.groups.findIndex(g => g.name === name);
     /* Tautan lama beda tanda baca/kapital: padankan ternormalisasi
@@ -969,24 +1284,54 @@ function openDoctor(i) {
   $('docBookBtn').disabled = !!g.holidayOnly;
   $('docBookBtn').textContent = g.holidayOnly ? 'Tidak Praktek'
     : isJkn_(g) ? 'Daftar via Mobile JKN' : 'Booking Dokter Ini';
+  const docShare = $('docShareBtn');
+  if (docShare) docShare.setAttribute('aria-label', 'Bagikan jadwal ' + g.name);
   openSheet('sheetDokter');
   if (window.tampilkanStatusDokter) tampilkanStatusDokter(g.name, g.clinic || '');
 }
-function shareDoctor(i) {
-  const g = S.groups[i]; if (!g) return;
-  const url = location.origin + location.pathname + '#dr=' + drKey(g);
-  const text = 'Jadwal ' + g.name + ' (' + g.spec + ') — RS Hermina Balikpapan';
-  if (navigator.share) navigator.share({ title: 'Jadwal Dokter', text, url }).catch(() => {});
-  else if (navigator.clipboard) { navigator.clipboard.writeText(text + '\n' + url).then(() => toast('Tautan jadwal disalin.')); }
-  else toast(url, 5000);
+function shareDoctor(i) { shareItem_('dokter', i); }
+/* Deep link menunggu data: hash tidak dibuang sebelum backend/SIM-RS
+   tiba, dan item yang sama tidak dibuka berulang tiap renderAll. */
+let DATA_BACKEND_SIAP_ = false, DATA_JADWAL_SIAP_ = false, DEEP_TERBUKA_ = '';
+function parseDeepLink_(hash) {
+  const m = /^#(dr|paket|promo|mcu)=(.+)$/.exec(String(hash || ''));
+  return m ? { jenis: m[1], kunci: m[2], hash: String(hash) } : null;
+}
+function deepTidakDitemukan_(d, page, pesan) {
+  DEEP_TERBUKA_ = d.hash;
+  history.replaceState(null, '', location.pathname + location.search + '#/' + page);
+  showPage(page);
+  toast(pesan, 3500);
+  return false;
 }
 function openFromHash() {
-  const m = /^#dr=(.+)$/.exec(location.hash);
-  if (!m || !S.groups.length) return;
-  const i = gi(m[1]);
-  if (i < 0) return;
-  history.replaceState(null, '', location.pathname + location.search + '#/jadwal');
-  go('jadwal'); openDoctor(i);
+  const d = parseDeepLink_(location.hash);
+  if (!d) return false;
+  if (DEEP_TERBUKA_ === d.hash) return true; /* sudah dibuka: jangan ulangi */
+  if (d.jenis === 'dr') {
+    const i = S.groups.length ? gi(d.kunci) : -1;
+    if (i < 0) {
+      if (!DATA_JADWAL_SIAP_) return false; /* tunggu data SIM-RS */
+      return deepTidakDitemukan_(d, 'jadwal', 'Jadwal dokter tidak ditemukan.');
+    }
+    DEEP_TERBUKA_ = d.hash;
+    history.replaceState(null, '', location.pathname + location.search + '#/jadwal');
+    showPage('jadwal'); openDoctor(i);
+    return true;
+  }
+  const kind = d.jenis === 'paket' ? 'pkg' : d.jenis;
+  const list = kind === 'pkg' ? S.packages : kind === 'promo' ? S.promos : S.mcu;
+  const idx = cariItem_(list, d.kunci, kind === 'promo' ? 'title' : 'name');
+  if (idx < 0) {
+    if (!DATA_BACKEND_SIAP_) return false; /* tunggu data backend */
+    const nama = kind === 'pkg' ? 'Paket' : kind === 'promo' ? 'Promo' : 'Paket MCU';
+    return deepTidakDitemukan_(d, kind === 'promo' ? 'beranda' : 'paket', nama + ' tidak ditemukan.');
+  }
+  const page = kind === 'promo' ? 'beranda' : 'paket';
+  DEEP_TERBUKA_ = d.hash;
+  history.replaceState(null, '', location.pathname + location.search + '#/' + page);
+  showPage(page); showItem(kind, idx);
+  return true;
 }
 
 /* ---------- Mobile JKN (seperti live) ---------- */
@@ -1371,6 +1716,8 @@ function closeSheets(keepScrim) {
 function sheetKeydown(e) {
   const sheet = document.querySelector('.sheet.show');
   if (e.key === 'Escape') {
+    const shareBox = $('shareFallback');
+    if (shareBox && shareBox.classList.contains('show')) { e.preventDefault(); tutupShareFallback_(); return; }
     const posterBox = $('posterLightbox');
     if (posterBox && posterBox.classList.contains('show')) { e.preventDefault(); tutupPoster_(); }
     else if (sheet) { e.preventDefault(); closeSheets(); }
@@ -1390,6 +1737,7 @@ function sheetKeydown(e) {
   else if (!e.shiftKey && ae === last) { e.preventDefault(); first.focus(); }
 }
 function go(page, anchor) {
+  DEEP_TERBUKA_ = ''; /* navigasi manual: deep link sama boleh dibuka lagi */
   if (page === 'cek-data') page = 'ambulans'; /* tautan lama */
   if (!PAGES.includes(page)) page = 'beranda';
   if (page === 'admin' && !S.token) { openLogin(); return; }
@@ -1466,7 +1814,8 @@ function showPage(page, anchor) {
   if (window.trackEvent) trackEvent('page_view', page, {});
 }
 function routeFromHash() {
-  if (/^#dr=/.test(location.hash)) { openFromHash(); return; }
+  if (parseDeepLink_(location.hash)) { openFromHash(); return; }
+  DEEP_TERBUKA_ = '';
   const m = /^#\/([\w-]+)(?:\/([\w-]+))?/.exec(location.hash);
   if (m && m[1] === 'cek-data') { history.replaceState(null, '', '#/ambulans'); showPage('ambulans'); return; } /* tautan lama */
   if (m && m[1] === 'bantuan' && m[2] === 'sec-ambulans') { history.replaceState(null, '', '#/ambulans'); showPage('ambulans'); return; } /* tautan lama */
@@ -2062,6 +2411,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('mcuSearch').addEventListener('input', debounce(renderMcu));
   $('pkgSearch').addEventListener('input', debounce(renderPkgs));
   $('paketPesanBtn').addEventListener('click', () => openOrder(DETAIL.kind, DETAIL.idx));
+  const paketShareBtn = $('paketShareBtn');
+  if (paketShareBtn) paketShareBtn.addEventListener('click', () => shareItem_(DETAIL.kind, DETAIL.idx));
   $('paketTanya').addEventListener('click', () => {
     const it = DETAIL.kind === 'mcu' ? S.mcu[DETAIL.idx] : DETAIL.kind === 'promo' ? S.promos[DETAIL.idx] : S.packages[DETAIL.idx];
     const name = DETAIL.kind === 'promo' ? it.title : it.name;
@@ -2117,6 +2468,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(() => { if (!document.hidden) pollNotif(); }, 120000);
   document.addEventListener('afya-jadwal-ready', () => {
     AFYA_GAGAL = false;
+    DATA_JADWAL_SIAP_ = true;
     /* Data AFYA tiba: bangun ulang daftar dokter dari AFYA (master
        nama/klinik/spesialisasi verbatim), bukan lagi dari backend. */
     buildGroups(); fillSpecs(); renderDoctors(); renderPopDocs(); fillTele(); renderJadwalUpdate();
@@ -2125,7 +2477,16 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.addEventListener('afya-jadwal-gagal', () => {
     AFYA_GAGAL = true;
+    DATA_JADWAL_SIAP_ = true;
     buildGroups(); renderDoctors(); renderPopDocs(); renderJadwalUpdate();
+    openFromHash();
   });
-  setTimeout(() => { if (/^#dr=/.test(location.hash)) { toast('Jadwal dokter tidak ditemukan.', 3000); history.replaceState(null, '', location.pathname + location.search); } }, 15000);
+  /* Deep link tidak pernah dibuang selagi data belum tiba; bila data
+     sangat lama, beri tahu saja — hash tetap, item dibuka otomatis
+     begitu data datang (renderAll/afya-jadwal-ready memanggil
+     openFromHash). */
+  setTimeout(() => {
+    if (parseDeepLink_(location.hash) && DEEP_TERBUKA_ !== location.hash)
+      toast('Data masih dimuat. Tautan akan dibuka otomatis begitu data tiba.', 4000);
+  }, 30000);
 });

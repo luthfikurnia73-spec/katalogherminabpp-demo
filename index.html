@@ -1535,6 +1535,90 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
 @media (min-width:1500px){
   #page-beranda .promo-grid>.promo{flex-basis:calc((100% - 48px)/4);max-width:calc((100% - 48px)/4)}
 }
+
+/* ================= hm-v33: Highlight berbrosur + share + deep link =================
+   Kartu highlight menyatu glass/AMOLED radius 22px (var(--radius));
+   teks memakai --ink/--ink-2/--green-deep yang kontras >=4.5:1 di
+   kedua tema. Slide tetap gradien hijau dgn teks putih. */
+.share-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:44px}
+.share-btn svg{width:18px;height:18px;flex:none}
+.share-btn:focus-visible,.hl-detail-btn:focus-visible,.hl-title-btn:focus-visible,.car-nav:focus-visible{outline:3px solid var(--accent-deep);outline-offset:2px}
+.hl-slide .share-btn:focus-visible,.hl-slide .hl-detail-btn:focus-visible,.hl-slide .hl-title-btn:focus-visible{outline-color:#fff}
+.paket-btns{flex-wrap:wrap}
+.paket-btns .btn{min-height:44px;height:auto}
+.paket-foot{flex-wrap:wrap}
+.hl-tile{width:100%;aspect-ratio:4/5;max-height:400px;border-radius:18px;margin:0 0 var(--sp-4,14px);
+  display:grid;place-items:center;color:#fff;
+  background:linear-gradient(145deg,#065c38,#043d25);box-shadow:var(--shadow),var(--edge)}
+.hl-tile span{font-size:clamp(44px,9vw,76px);font-weight:800;letter-spacing:.02em;line-height:1}
+/* Carousel highlight: media brosur/ubin di kiri, teks di kanan */
+.hl-slide{display:flex;gap:16px;align-items:stretch;padding:20px 20px 66px;cursor:pointer}
+.slide::after{pointer-events:none}
+.hl-slide-media{position:relative;z-index:1}
+.hl-slide-media{flex:0 0 min(38%,210px);display:flex;min-width:0}
+.hl-slide-media .poster-paket{margin:0;width:100%;height:100%}
+.hl-slide-media .poster-paket img{height:100%;max-height:300px;object-position:top center}
+.hl-slide-media .hl-tile{margin:0;height:100%;max-height:300px}
+.hl-slide-body{flex:1;min-width:0;display:flex;flex-direction:column}
+.hl-slide-body h2{margin:2px 0 6px}
+.hl-title-btn{color:#fff;text-align:left;padding:0;min-height:44px;font:inherit;line-height:1.2}
+.hl-title-btn:hover{text-decoration:underline}
+.hl-slide-body p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:none}
+.hl-slide-body .price{margin-top:auto;padding-top:14px}
+.hl-slide-actions{margin-top:12px;display:flex;gap:8px;align-items:center;position:relative;z-index:1}
+.hl-detail-btn{background:#fff;color:#065c38;min-height:44px;padding:0 20px;border-radius:16px;
+  font-size:14.5px;font-weight:750;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.hl-slide .share-ikon{width:44px;height:44px;padding:0;border-radius:16px;flex:none;
+  background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.65);color:#fff}
+.car-ui{gap:10px;bottom:10px}
+.car-nav{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.6);color:#fff}
+.car-nav svg{width:20px;height:20px}
+.car-dots{flex:1;justify-content:center;min-width:0;overflow:hidden}
+/* Grid highlight: kartu glass, poster/ubin di atas, tombol sejajar bawah */
+.promo.hl-card{background:var(--card-grad);color:var(--ink);border:1px solid var(--stroke);
+  border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;overflow:hidden}
+.promo.hl-card::after{display:none}
+.hl-card .poster-paket{margin:0 0 14px}
+.hl-card .poster-paket img{max-height:400px;object-position:top center}
+.hl-card-body{flex:1;display:flex;flex-direction:column;min-width:0}
+.hl-card small{color:var(--green-deep);opacity:1}
+.hl-card h3{color:var(--ink)}
+.hl-card p{color:var(--ink-2);max-width:none}
+.hl-card .price{color:var(--green-deep);margin-top:auto;padding-top:14px}
+.hl-btns{margin-top:12px}
+.hl-btns .btn{flex:1 1 auto;min-height:44px;padding:0 12px}
+/* Sheet cadangan share (tanpa Web Share API) */
+.share-fallback{position:fixed;inset:0;z-index:95;display:none;place-items:end center;
+  background:rgba(0,0,0,.55);padding:0}
+.share-fallback.show{display:grid}
+.share-fallback[hidden]{display:none}
+.share-panel{width:min(520px,100%);max-height:88dvh;overflow:auto;background:var(--sheet-bg);
+  color:var(--ink);border-radius:26px 26px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));
+  box-shadow:var(--shadow-lg)}
+.share-panel h3{margin:0 0 12px;font-size:17px}
+.share-preview{white-space:pre-wrap;word-break:break-word;background:var(--surface-2);color:var(--ink-2);
+  border:1px solid var(--stroke);border-radius:16px;padding:12px 14px;font-size:13.5px;line-height:1.55;margin:0 0 14px}
+.share-actions{display:grid;gap:8px}
+.share-actions .btn{width:100%;min-height:48px;text-decoration:none}
+@media (min-width:760px){
+  .share-fallback{place-items:center;padding:20px}
+  .share-panel{border-radius:26px}
+}
+/* Desktop: pertahankan hm-v28 (flex wrap 3/4 per baris, baris terakhir
+   rata tengah simetris, sama tinggi, tombol sejajar bawah). */
+@media (min-width:1024px){
+  #page-beranda>.carousel .hl-slide{flex-direction:row;height:100%;padding:24px 24px 70px}
+  #page-beranda>.carousel .hl-slide-body .price{margin-top:auto;padding-top:14px}
+  #page-beranda .promo-grid>.hl-card{display:flex;flex-direction:column}
+  #page-beranda .promo-grid>.hl-card .hl-card-body{flex:1}
+  #page-beranda .promo-grid>.hl-card .price{margin-top:auto;padding-top:14px}
+  #page-beranda .promo-grid>.hl-card .hl-btns{margin-top:12px}
+  #page-beranda .promo-grid>.hl-card .hl-btns .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+  .hl-tile,.car-nav,.hl-detail-btn{transition:none}
+}
 </style>
   </head>
   <body>
@@ -1624,11 +1708,13 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
 
         <!-- Carousel promo -->
         <div class="chips" id="hlChips" role="group" aria-label="Kategori highlight"></div>
-        <div class="carousel" id="carousel" role="region" aria-roledescription="karusel" aria-label="Promo bergeser">
+        <div class="carousel" id="carousel" role="region" aria-roledescription="karusel" aria-label="Highlight paket dan promo bergeser">
           <div class="carousel-track" id="carTrack"></div>
           <div class="car-ui">
+            <button type="button" class="car-nav" id="carPrev" aria-label="Highlight sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg></button>
             <div class="car-dots" id="carDots" aria-hidden="true"></div>
             <span class="car-count" id="carCount" aria-hidden="true"></span>
+            <button type="button" class="car-nav" id="carNext" aria-label="Highlight berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></button>
           </div>
         </div>
 
@@ -1652,8 +1738,8 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
         </div>
 
         <section id="sec-promo">
-          <h2 class="sec">Promo untuk Anda <a href="#/paket" data-go="paket">Lihat semua</a></h2>
-          <div class="promo-grid" id="promoGrid"><p class="hint">Memuat promo…</p></div>
+          <h2 class="sec">Highlight Paket &amp; Promo <a href="#/paket" data-go="paket">Lihat semua</a></h2>
+          <div class="promo-grid" id="promoGrid"><p class="hint">Memuat highlight…</p></div>
         </section>
 
         <!-- Rekomendasi AI -->
@@ -2145,6 +2231,7 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
       <ul class="inc" id="paketIsi"></ul>
       <div id="paketTerms"></div>
       <button type="button" class="btn primary" style="width:100%;margin-top:14px" id="paketPesanBtn">Pesan Paket Ini</button>
+      <button type="button" class="btn ghost share-btn" style="width:100%;margin-top:8px" id="paketShareBtn" aria-label="Bagikan paket ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>Bagikan</span></button>
       <button type="button" class="btn ghost" style="width:100%;margin-top:8px" id="paketTanya">Tanya via WhatsApp</button>
       <div class="done-note" id="paketDone">Tanya membuka WhatsApp petugas dengan pertanyaan paket ini.</div>
     </div>
@@ -2183,7 +2270,7 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
       <div id="docBody"></div>
       <div id="afya-status-detail"></div>
       <button type="button" class="btn primary" id="docBookBtn" style="width:100%;margin-top:14px">Booking Dokter Ini</button>
-      <button type="button" class="btn ghost" id="docShareBtn" style="width:100%;margin-top:8px">Bagikan Jadwal</button>
+      <button type="button" class="btn ghost share-btn" id="docShareBtn" style="width:100%;margin-top:8px" aria-label="Bagikan jadwal dokter ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>Bagikan Jadwal</span></button>
     </div>
 
     <!-- Edit admin sheet -->
@@ -2202,6 +2289,19 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
       <img id="posterLightboxImg" src="" alt="" width="900" height="1125" />
     </div>
 
+    <!-- Sheet cadangan bagikan (bila Web Share API tidak tersedia) -->
+    <div class="share-fallback" id="shareFallback" role="dialog" aria-modal="true" aria-labelledby="shareFallbackTitle" hidden>
+      <div class="share-panel">
+        <h3 id="shareFallbackTitle">Bagikan</h3>
+        <p class="share-preview" id="sharePreview"></p>
+        <div class="share-actions">
+          <a class="btn wa" id="shareWaBtn" href="https://wa.me/" target="_blank" rel="noopener">Bagikan via WhatsApp</a>
+          <button type="button" class="btn ghost share-btn" id="shareCopyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>Salin Tautan</span></button>
+          <button type="button" class="btn ghost" id="shareCloseBtn">Tutup</button>
+        </div>
+      </div>
+    </div>
+
     <div class="toast" id="toast" role="status"></div>
 
     
@@ -2209,6 +2309,8 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
     <script>/* Halaman awal + banner demo dipasang sedini mungkin (sebelum app.js defer)
        agar tidak ada kedip halaman kosong/banner yang sudah ditutup. */
     try{var p=(location.hash.match(/^#\/([\w-]+)/)||[])[1];
+    var dl=(location.hash.match(/^#(dr|paket|promo|mcu)=/)||[])[1];
+    if(dl)p=dl==='dr'?'jadwal':dl==='promo'?'beranda':'paket';
     if(p==='cek-data')p='ambulans';
     if(['jadwal','paket','ambulans','bantuan'].indexOf(p)<0)p='beranda';
     var el=document.getElementById('page-'+p);if(el)el.classList.add('active');
