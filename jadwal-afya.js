@@ -204,8 +204,53 @@
     return Number(p[2]) + ' ' + NAMA_BULAN[Number(p[1]) - 1] + ' ' + p[0];
   }
 
-  /* ---------------- Muat jadwal AFYA ---------------- */
+  /* ---------------- Muat jadwal AFYA ----------------
+   * INTERIM 12 JAM (keputusan pengguna 14 Des 2026): sumber utama adalah
+   * file statis jadwal-afya-data.json hasil transformasi offline ekspor
+   * AFYA (lihat katalog-afya-sync/transform-offline.js + RUNBOOK), karena
+   * backend Apps Script belum terpasang. Bila file statis gagal dimuat,
+   * fallback ke backend (action=getJadwalAfya) seperti sebelumnya.
+   * Booking tidak berubah: tetap via WhatsApp. */
+  function terapkanDataJadwal_(data) {
+    // PENGAMAN GANDA (aturan FINAL 6 Des 2026): saring baris Dokter
+    // Umum & Fisioterapis di sisi web juga — jadwal mereka tidak
+    // boleh dirender sama sekali, termasuk status jadwalnya.
+    var hiddenKey = {};
+    (data.doctors || []).forEach(function (d) {
+      if (tersembunyiDokter_(d)) hiddenKey[d.name + '|' + (d.clinic || '')] = true;
+    });
+    if (data.doctors) data.doctors = data.doctors.filter(function (d) { return !tersembunyiDokter_(d); });
+    if (data.statuses) {
+      data.statuses = data.statuses.filter(function (s) {
+        return !hiddenKey[s.doctorName + '|' + (s.clinic || '')];
+      });
+    }
+    if (data.notifications) {
+      data.notifications = data.notifications.filter(function (n) {
+        return !hiddenKey[n.doctorName + '|' + (n.clinic || '')];
+      });
+    }
+    window.AFYA_JADWAL = data;
+    window.AFYA_NOTIFICATIONS = data.notifications || [];
+    document.dispatchEvent(new CustomEvent('afya-jadwal-ready', { detail: data }));
+    return data;
+  }
+
+  function muatJadwalStatis_() {
+    return fetch('jadwal-afya-data.json?_ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        var data = j && j.success ? j.data : j;
+        if (!data || !Array.isArray(data.doctors) || !data.doctors.length) throw new Error('data statis kosong');
+        return terapkanDataJadwal_(data);
+      });
+  }
+
   function muatJadwalAfya() {
+    return muatJadwalStatis_().catch(function () { return muatJadwalBackend_(); });
+  }
+
+  function muatJadwalBackend_() {
     if (!AFYA_CFG.apiUrl) return Promise.resolve(null);
     var url = AFYA_CFG.apiUrl + (AFYA_CFG.apiUrl.indexOf('?') >= 0 ? '&' : '?') +
       'action=getJadwalAfya&branch=' + encodeURIComponent(AFYA_CFG.branch) +
@@ -214,24 +259,7 @@
       // yang basi tersaji dari cache HP pasien.
       '&_ts=' + Date.now();
     return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-      if (j && j.success) {
-        // PENGAMAN GANDA (aturan FINAL 6 Des 2026): saring baris Dokter
-        // Umum & Fisioterapis di sisi web juga — jadwal mereka tidak
-        // boleh dirender sama sekali, termasuk status jadwalnya.
-        var data = j.data || {};
-        var hiddenKey = {};
-        (data.doctors || []).forEach(function (d) {
-          if (tersembunyiDokter_(d)) hiddenKey[d.name + '|' + (d.clinic || '')] = true;
-        });
-        if (data.doctors) data.doctors = data.doctors.filter(function (d) { return !tersembunyiDokter_(d); });
-        if (data.statuses) {
-          data.statuses = data.statuses.filter(function (s) {
-            return !hiddenKey[s.doctorName + '|' + (s.clinic || '')];
-          });
-        }
-        window.AFYA_JADWAL = data;
-        document.dispatchEvent(new CustomEvent('afya-jadwal-ready', { detail: data }));
-      }
+      if (j && j.success) terapkanDataJadwal_(j.data || {});
       return window.AFYA_JADWAL;
     }).catch(function () { return null; });
   }
@@ -266,6 +294,9 @@
     } else if (s && s.status === 'BERUBAH_SEMENTARA') {
       badge = '<span class="afya-badge afya-badge-berubah" style="' + dasar + 'background:#fef3c7;color:#92400e;">' +
         'Berubah Sementara s/d ' + tglSingkat_(s.berlakuSampai) + '</span>';
+    } else if (doctor && perubahanPermanen_(doctor.name, doctor.clinic || '').length) {
+      badge = '<span class="afya-badge afya-badge-permanen" style="' + dasar + 'background:#dbeafe;color:#1e40af;">' +
+        'Jadwal Berubah Permanen</span>';
     } else {
       badge = '<span class="afya-badge afya-badge-praktek" style="' + dasar + 'background:#def7ec;color:#03543f;">Praktek</span>';
     }
@@ -279,6 +310,29 @@
   window.renderStatusBadge_ = renderStatusBadge_;
   window.statusDokterPada_ = statusPada_;
 
+  /** Perubahan PERMANEN satu dokter dari data sinkron terakhir. */
+  function perubahanPermanen_(doctorName, clinic) {
+    if (!window.AFYA_JADWAL || !window.AFYA_JADWAL.changes) return [];
+    return window.AFYA_JADWAL.changes.filter(function (c) {
+      return c.doctorName === doctorName && (!clinic || c.clinic === clinic);
+    });
+  }
+  window.perubahanPermanen_ = perubahanPermanen_;
+
+  /** "14 Desember 2026, 09.59 WITA" dari generatedAt ISO data sinkron. */
+  function formatWaktuSinkron_(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return String(iso);
+    try {
+      return new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Makassar', day: 'numeric', month: 'long', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(d).replace(' pukul ', ', ') + ' WITA';
+    } catch (e) { return tglSingkat_(ymd_(d)); }
+  }
+  window.formatWaktuSinkron_ = formatWaktuSinkron_;
+
   /**
    * Isi elemen #afya-status-detail (di dialog profil dokter) dengan daftar
    * status khusus dokter tsb 14 hari ke depan + keterangannya. Panggil dari
@@ -289,7 +343,8 @@
     if (!box) return;
     if (!window.AFYA_JADWAL) { box.innerHTML = ''; return; }
     var daftar = (window.AFYA_JADWAL.statuses || []).filter(function (s) { return s.doctorName === namaDokter; });
-    if (!daftar.length) {
+    var permanen = perubahanPermanen_(namaDokter, '');
+    if (!daftar.length && !permanen.length) {
       box.innerHTML = '<div style="padding:8px 0;color:#03543f;">Jadwal normal — tidak ada perubahan / libur pada 14 hari ke depan.</div>';
       return;
     }
@@ -299,6 +354,10 @@
       return '<div style="padding:8px 0;border-bottom:1px solid #eee;">' +
         '<strong style="color:' + warna + ';">' + judul + ' — ' + tglSingkat_(s.date) + '</strong><br>' +
         '<span>' + String(s.keterangan || '').replace(/</g, '&lt;') + '</span></div>';
+    }).join('') + permanen.map(function (c) {
+      return '<div style="padding:8px 0;border-bottom:1px solid #eee;">' +
+        '<strong style="color:#1e40af;">Perubahan Jadwal Permanen</strong><br>' +
+        '<span>' + String(c.keterangan || '').replace(/</g, '&lt;') + '</span></div>';
     }).join('');
   }
   window.tampilkanStatusDokter = tampilkanStatusDokter;

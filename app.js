@@ -972,13 +972,23 @@ function applyTheme(name, save) {
 }
 
 /* ---------- Notifikasi (getNotifs + izin browser, seperti live) ---------- */
+/* Notifikasi perubahan jadwal AFYA (interim 12 jam, dari
+   jadwal-afya-data.json via jadwal-afya.js) digabung di lonceng yang sama,
+   di atas notifikasi backend. Status terbaca disimpan per id stabil. */
+const AK = 'hm_afya_notif_seen';
+function afyaNotifs() { return window.AFYA_NOTIFICATIONS || []; }
+function afyaSeen() { try { return JSON.parse(localStorage.getItem(AK) || '[]'); } catch (e) { return []; } }
 function nRender() {
   const box = $('notifList'); if (!box) return;
   const seen = localStorage.getItem(NK) || '';
-  const unread = NT.filter(n => String(n.id) > seen).length;
+  const aSeen = afyaSeen();
+  const aNotifs = afyaNotifs();
+  const unread = NT.filter(n => String(n.id) > seen).length +
+    aNotifs.filter(n => !aSeen.includes(n.id)).length;
   const bell = $('bellN');
   bell.textContent = unread; bell.classList.toggle('hidden', !unread);
-  box.innerHTML = NT.length ? NT.slice(0, 20).map(n =>
+  const semua = aNotifs.concat(NT);
+  box.innerHTML = semua.length ? semua.slice(0, 20).map(n =>
     `<div class="notif-item"><span class="dot"></span><span><b>${esc(n.title || '')}</b>${n.body ? ' — ' + esc(n.body) : ''}<br><small style="color:var(--ink-3)">${esc(n.date || '')}</small></span></div>`).join('')
     : '<p class="hint" style="margin-top:10px">Belum ada pemberitahuan.</p>';
 }
@@ -1028,7 +1038,10 @@ function toggleNotif() {
   $('bellBtn').setAttribute('aria-expanded', opening ? 'true' : 'false');
   if (opening) {
     nRender();
-    if (NT[0]) { localStorage.setItem(NK, NT[0].id); $('bellN').classList.add('hidden'); }
+    if (NT[0]) localStorage.setItem(NK, NT[0].id);
+    const aIds = afyaNotifs().map(n => n.id);
+    if (aIds.length) localStorage.setItem(AK, JSON.stringify(aIds.slice(0, 200)));
+    $('bellN').classList.add('hidden');
   }
 }
 
@@ -1436,6 +1449,13 @@ document.addEventListener('DOMContentLoaded', () => {
   loadAll();
   setTimeout(pollNotif, 1200);
   setInterval(() => { if (!document.hidden) pollNotif(); }, 120000);
-  document.addEventListener('afya-jadwal-ready', () => renderDoctors());
+  document.addEventListener('afya-jadwal-ready', () => {
+    renderDoctors();
+    /* Keterangan waktu sinkron AFYA terakhir (interim 12 jam). */
+    const ju = $('jadwalUpdate');
+    if (ju && window.AFYA_JADWAL && AFYA_JADWAL.generatedAt && window.formatWaktuSinkron_)
+      ju.textContent = formatWaktuSinkron_(AFYA_JADWAL.generatedAt);
+    nRender();
+  });
   setTimeout(() => { if (/^#dr=/.test(location.hash)) { toast('Jadwal dokter tidak ditemukan. Mungkin sudah diperbarui.', 3000); history.replaceState(null, '', location.pathname + location.search); } }, 15000);
 });
