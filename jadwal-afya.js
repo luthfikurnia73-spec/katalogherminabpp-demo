@@ -228,7 +228,9 @@
     return tglSingkat_(mulai) + '–' + tglSingkat_(sampai);
   }
   function escHtml_(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    /* Istilah tampil ke pengguna: SIM-RS (internal tetap nama lama). */
+    return String(s == null ? '' : s).replace(/\bAFYA\b/g, 'SIM-RS')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
@@ -722,7 +724,7 @@
       var box = document.getElementById('afya-verif-detail');
       if (box) box.innerHTML = html;
     },
-    _esc: function (s) { return String(s == null ? '' : s).replace(/</g, '&lt;'); },
+    _esc: function (s) { return String(s == null ? '' : s).replace(/\bAFYA\b/g, 'SIM-RS').replace(/</g, '&lt;'); },
 
     /** Langkah 1-2: kirim permintaan verifikasi, lalu mulai polling. */
     cekDataSaya: function (kunciMentah) {

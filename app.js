@@ -46,6 +46,108 @@ const waLink = (num, msg) => 'https://wa.me/' + num + '?text=' + encodeURICompon
 const initials = name => String(name || '?').replace(/^(drg?|dr)\.\s*/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const AV = ['av1', 'av2', 'av3', 'av4', 'av5', 'av6'];
 const avClass = name => AV[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
+
+/* Istilah yang terlihat pengguna: sistem rumah sakit disebut SIM-RS.
+   Nama file/fungsi internal lama tidak diubah agar sinkron tetap jalan. */
+const istilahTampil_ = s => String(s == null ? '' : s).replace(/\bAFYA\b/g, 'SIM-RS');
+
+/* ---------- Poster paket (9 poster promo RS, hm-v26) ----------
+   Paket yang sudah ada di backend hanya ditempeli posternya. Empat
+   paket yang belum ada di backend ditambahkan statis di bawah dan
+   digabung ke daftar yang sama; data backend tidak ditimpa. */
+const POSTER_PAKET_ = [
+  { cocok: ['ct scan coronary calcium score', 'coronary calcium score'], poster: 'poster-ct-scan-coronary-calcium-score.jpg', alt: 'Poster CT Scan Coronary Calcium Score 128 Slice, harga khusus Rp1.539.000' },
+  { cocok: ['promo vaksin hpv gardasil 9', 'vaksin hpv gardasil 9'], poster: 'poster-vaksin-hpv-gardasil-9.jpg', alt: 'Poster Promo Vaksin HPV Gardasil 9' },
+  { cocok: ['paket vaksin umroh haji meningitis polio', 'vaksin umroh haji'], poster: 'poster-vaksin-umroh-haji.jpg', alt: 'Poster Paket Vaksin Umroh dan Haji Meningitis plus Polio' },
+  { cocok: ['promo vaksinasi influenza pneumonia dewasa'], poster: 'poster-vaksin-influenza-pneumonia-dewasa.jpg', alt: 'Poster Promo Vaksinasi Influenza dan Pneumonia untuk dewasa' },
+  { cocok: ['promo vaksinasi influenza pneumonia anak'], poster: 'poster-vaksin-influenza-pneumonia-anak.jpg', alt: 'Poster Promo Vaksinasi Influenza dan Pneumonia untuk anak' },
+  { cocok: ['layanan home care', 'home care'], poster: 'poster-layanan-home-care.jpg', alt: 'Poster Layanan Home Care: Perawat Homecare, Nebu Homecare, dan Infus Vitamin' },
+  { cocok: ['paket sirkumsisi'], poster: 'poster-paket-sirkumsisi.jpg', alt: 'Poster Paket Sirkumsisi' },
+  { cocok: ['paket pemeriksaan gigi'], poster: 'poster-paket-pemeriksaan-gigi.jpg', alt: 'Poster Paket Pemeriksaan Gigi' },
+  { cocok: ['paket skrining mata', 'skrining miopia anak'], poster: 'poster-paket-skrining-mata.jpg', alt: 'Poster Paket Skrining Mata, Skrining Miopia pada Anak Rp283.000' }
+];
+const PAKET_POSTER_STATIS_ = [
+  {
+    id: 'POSTER-CT-CALCIUM', name: 'CT Scan Coronary Calcium Score (128 Slice)', category: 'Jantung',
+    description: 'Kenali yang tak terlihat, jaga jantung tetap sehat.',
+    details: 'Manfaat pemeriksaan:\nMelihat adanya penumpukan kalsium pada pembuluh darah koroner\nMembantu menilai risiko penyakit jantung koroner\nMendukung dokter dalam menentukan langkah pencegahan dan tindak lanjut',
+    options: 'CT Scan Coronary Calcium Score (128 Slice)|1539000', terms: '', note: 'Harga khusus sesuai poster.'
+  },
+  {
+    id: 'POSTER-SIRKUMSISI', name: 'Paket Sirkumsisi', category: 'Bedah',
+    description: 'Perawatan aman, nyaman, dan profesional untuk si kecil yang lebih sehat.',
+    details: 'Prosedur aman dan modern\nDitangani oleh dokter spesialis\nPemulihan cepat dan nyaman\nPelayanan ramah dan profesional',
+    options: 'Paket Sirkumsisi Anestesi Lokal dengan Spesialis Bedah|3675000\nPaket Sirkumsisi Anestesi Umum dengan Spesialis Bedah Umum|5475000\nPaket Sirkumsisi Anestesi Umum dengan Spesialis Bedah Anak|6875000',
+    terms: '', note: ''
+  },
+  {
+    id: 'POSTER-GIGI', name: 'Paket Pemeriksaan Gigi', category: 'Gigi',
+    description: 'Senyum sehat, percaya diri setiap hari.',
+    details: 'Prosedur aman dan modern\nDitangani oleh dokter spesialis\nPemulihan cepat dan nyaman\nPelayanan ramah dan profesional',
+    options: 'Paket Scalling 1 Rahang|380000\nPaket Scalling 2 Rahang|642000\nPaket Skrining kesehatan gigi dengan dokter gigi umum|125000\nPaket Skrining kesehatan gigi dengan dokter gigi spesialis|230000',
+    terms: '', note: ''
+  },
+  {
+    id: 'POSTER-MATA', name: 'Paket Skrining Mata', category: 'Mata',
+    description: 'Deteksi dini, lindungi penglihatan si kecil untuk masa depan yang lebih cerah.',
+    details: 'Manfaat skrining miopia:\nDeteksi dini gangguan penglihatan\nMembantu mencegah miopia memburuk\nSolusi tepat untuk gaya hidup anak\nMenjaga kualitas penglihatan jangka panjang',
+    options: 'Paket Skrining Miopia pada Anak|283000', terms: '', note: ''
+  }
+];
+const kunciPaket_ = s => String(s || '').toLowerCase().replace(/&/g, ' ')
+  .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+function posterUntukPaket_(paket) {
+  const kunci = kunciPaket_(paket && paket.name);
+  return POSTER_PAKET_.find(d => d.cocok.some(c => kunci === c || kunci.includes(c))) || null;
+}
+function gabungPaketPoster_(daftar) {
+  const hasil = (Array.isArray(daftar) ? daftar : []).map(p => Object.assign({}, p));
+  hasil.forEach(p => {
+    const d = posterUntukPaket_(p);
+    if (d && !p.poster) { p.poster = d.poster; p.posterAlt = d.alt; }
+  });
+  PAKET_POSTER_STATIS_.forEach(statis => {
+    const ada = hasil.find(p => kunciPaket_(p.name) === kunciPaket_(statis.name));
+    if (ada) {
+      const d = posterUntukPaket_(ada);
+      if (d && !ada.poster) { ada.poster = d.poster; ada.posterAlt = d.alt; }
+    } else {
+      const baru = Object.assign({}, statis, { statisPoster: true });
+      const d = posterUntukPaket_(baru);
+      if (d) { baru.poster = d.poster; baru.posterAlt = d.alt; }
+      hasil.push(baru);
+    }
+  });
+  return hasil;
+}
+function posterPaketHtml_(paket) {
+  if (!paket || !paket.poster) return '';
+  return `<button type="button" class="poster-paket" data-poster="${esc(paket.poster)}" data-poster-alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" aria-label="Lihat poster ${esc(paket.name)} ukuran besar"><img src="${esc(paket.poster)}" alt="${esc(paket.posterAlt || ('Poster ' + paket.name))}" width="900" height="1125" loading="lazy" decoding="async" /></button>`;
+}
+let POSTER_RETURN_ = null;
+function bukaPoster_(src, alt, pemicu) {
+  const box = $('posterLightbox'), img = $('posterLightboxImg');
+  if (!box || !img || !src) return;
+  POSTER_RETURN_ = pemicu || document.activeElement;
+  img.src = src; img.alt = alt || 'Poster paket';
+  box.hidden = false; box.classList.add('show');
+  const tutup = $('posterLightboxClose'); if (tutup) tutup.focus({ preventScroll: true });
+}
+function tutupPoster_() {
+  const box = $('posterLightbox'), img = $('posterLightboxImg');
+  if (!box || !box.classList.contains('show')) return;
+  box.classList.remove('show'); box.hidden = true;
+  if (img) img.removeAttribute('src');
+  if (POSTER_RETURN_ && POSTER_RETURN_.isConnected !== false) POSTER_RETURN_.focus({ preventScroll: true });
+  POSTER_RETURN_ = null;
+}
+function ikatPoster_(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-poster]').forEach(b => b.addEventListener('click', () =>
+    bukaPoster_(b.dataset.poster, b.dataset.posterAlt, b)));
+}
+S.packages = gabungPaketPoster_([]);
+
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 
 function toast(msg, ms) {
@@ -266,7 +368,7 @@ function renderJadwalUpdate() {
 }
 function applySettings() {
   const map = { heroTitle: 'hero_title', heroText: 'hero_text', mcuNote: 'mcu_note', jadwalNote: 'jadwal_note', spgdtText: 'spgdt_text', spgdtSub: 'spgdt_sub', footerText: 'footer_text' };
-  Object.keys(map).forEach(id => { const el = $(id); if (el) el.textContent = S.set[map[id]] || ''; });
+  Object.keys(map).forEach(id => { const el = $(id); if (el) el.textContent = istilahTampil_(S.set[map[id]] || ''); });
   renderJadwalUpdate();
   const ig = forPurpose('igd')[0];
   $('spgdtBar').onclick = () => window.open(waLink(ig.number, S.set.spgdt_message || ''), '_blank', 'noopener');
@@ -280,13 +382,13 @@ async function loadAll(silent) {
   try {
     const c = JSON.parse(localStorage.getItem('hm_cache') || 'null');
     if (c && !S.promos.length) {
-      Object.assign(S, { promos: c.p, mcu: c.m, packages: c.k, docRows: c.d, contacts: c.c });
+      Object.assign(S, { promos: c.p, mcu: c.m, packages: gabungPaketPoster_(c.k), docRows: c.d, contacts: c.c });
       S.set = Object.assign({}, DEFAULT_SET, c.s); buildGroups(); renderAll();
     }
   } catch (e) {}
   try {
     const [p, m, k, d, c, st] = await Promise.all([apiGet('getPromos'), apiGet('getMcu'), apiGet('getPackages'), apiGet('getDoctors'), apiGet('getContacts'), apiGet('getSettings')]);
-    Object.assign(S, { promos: p || [], mcu: m || [], packages: k || [], docRows: d || [], contacts: c || [] });
+    Object.assign(S, { promos: p || [], mcu: m || [], packages: gabungPaketPoster_(k || []), docRows: d || [], contacts: c || [] });
     S.set = Object.assign({}, DEFAULT_SET, st || {});
     try { localStorage.setItem('hm_cache', JSON.stringify({ p, m, k, d, c, s: st })); } catch (e) {}
     LOAD_FAILED = false;
@@ -315,7 +417,7 @@ function renderCarousel() {
   if (!track) return;
   track.innerHTML = list.map((p, i) => `
     <div class="slide" data-slide="${i}" style="background:linear-gradient(135deg,#0b7a4a,#065c38)">
-      <small>${esc(p.category || 'Promo')}</small><h2>${esc(p.title)}</h2>
+      <small>${esc(istilahTampil_(p.category || 'Promo'))}</small><h2>${esc(istilahTampil_(p.title))}</h2>
       <p>${esc(p.description || '')}</p>
       ${p.price ? `<div class="price">${rp(p.price)}</div>` : (p.discountDetails ? `<div class="price">${esc(p.discountDetails)}</div>` : '')}
     </div>`).join('');
@@ -355,7 +457,7 @@ function renderPromoGrid() {
   const list = activePromos();
   el.innerHTML = list.length ? list.map(p => `
     <div class="promo p1">
-      <small>${esc(p.category || 'Promo')}</small><h3>${esc(p.title)}</h3>
+      <small>${esc(istilahTampil_(p.category || 'Promo'))}</small><h3>${esc(istilahTampil_(p.title))}</h3>
       <p>${esc(p.description || '')}</p>
       ${p.price ? `<div class="price">${rp(p.price)}</div>` : ''}
       <div class="paket-btns" style="margin-top:10px">
@@ -406,11 +508,12 @@ function pkgPrice(p) { const o = opts(p).map(x => x.price).filter(Boolean); retu
 function renderPkgs() {
   const q = ($('pkgSearch').value || '').toLowerCase();
   const list = S.packages.map((p, i) => ({ p, i })).filter(({ p }) =>
-    (!S.pkgCat || p.category === S.pkgCat) && (p.name + ' ' + (p.description || '')).toLowerCase().includes(q));
+    (!S.pkgCat || p.category === S.pkgCat) && (p.name + ' ' + (p.description || '') + ' ' + (p.details || '') + ' ' + (p.options || '')).toLowerCase().includes(q));
   $('pkgGrid').innerHTML = list.map(({ p, i }) => `
     <div class="card">
-      <div class="paket-head"><h3>${esc(p.name)}</h3><span class="tag">${esc(p.category || '')}</span></div>
-      <p class="paket-desc">${esc(p.description || '')}</p>
+      ${posterPaketHtml_(p)}
+      <div class="paket-head"><h3>${esc(istilahTampil_(p.name))}</h3><span class="tag">${esc(istilahTampil_(p.category || ''))}</span></div>
+      <p class="paket-desc">${esc(istilahTampil_(p.description || ''))}</p>
       <div class="paket-foot"><div class="paket-price">${pkgPrice(p) ? '<b>' + rp(pkgPrice(p)) + '</b>' : '<b>Lihat rincian</b>'}</div>
       <div class="paket-btns">
         <button type="button" class="btn ghost" data-pkg-detail="${i}">Detail</button>
@@ -421,13 +524,14 @@ function renderPkgs() {
   $('pkgEmpty').style.display = list.length ? 'none' : 'block';
   $('pkgGrid').querySelectorAll('[data-pkg-detail]').forEach(b => b.addEventListener('click', () => showItem('pkg', +b.dataset.pkgDetail)));
   $('pkgGrid').querySelectorAll('[data-pkg-order]').forEach(b => b.addEventListener('click', () => openOrder('pkg', +b.dataset.pkgOrder)));
+  ikatPoster_($('pkgGrid'));
 }
 
 /* ---------- Detail paket/promo (sheet) ---------- */
 let DETAIL = { kind: 'mcu', idx: 0 };
 function bullets(details) {
   let html = '', inList = false;
-  lines(details).forEach(l => {
+  lines(details).forEach(l0 => { const l = istilahTampil_(l0);
     if (l.endsWith(':')) { if (inList) { html += '</ul>'; inList = false; } html += `<p class="bh">${esc(l.slice(0, -1))}</p>`; }
     else { if (!inList) { html += '<ul class="inc">'; inList = true; } html += `<li>${CHECK_SVG}<span>${esc(l)}</span></li>`; }
   });
@@ -438,17 +542,23 @@ function showItem(kind, idx) {
   DETAIL = { kind, idx };
   const it = kind === 'mcu' ? S.mcu[idx] : kind === 'promo' ? S.promos[idx] : S.packages[idx];
   if (!it) return;
-  $('paketTitle').textContent = kind === 'promo' ? it.title : it.name;
+  $('paketTitle').textContent = istilahTampil_(kind === 'promo' ? it.title : it.name);
   $('paketHarga').textContent = kind === 'mcu' ? rp(it.total) : kind === 'promo' ? (it.price ? rp(it.price) : (it.discountDetails || '-')) : (pkgPrice(it) ? 'Mulai ' + rp(pkgPrice(it)) : '-');
   let isi = '', terms = '';
   if (kind === 'mcu') isi = bullets(it.items);
-  else if (kind === 'promo') { isi = (it.description ? `<p class="sheet-sub">${esc(it.description)}</p>` : '') + bullets(it.details); }
+  else if (kind === 'promo') { isi = (it.description ? `<p class="sheet-sub">${esc(istilahTampil_(it.description))}</p>` : '') + bullets(it.details); }
   else {
-    isi = (it.description ? `<p class="sheet-sub">${esc(it.description)}</p>` : '') + bullets(it.details);
+    isi = (it.description ? `<p class="sheet-sub">${esc(istilahTampil_(it.description))}</p>` : '') + bullets(it.details);
     const o = opts(it);
-    if (o.length) isi += '<p class="bh">Pilihan &amp; harga</p><ul class="inc">' + o.map(x => `<li>${CHECK_SVG}<span>${esc(x.label)} — <b>${rp(x.price)}</b></span></li>`).join('') + '</ul>';
+    if (o.length) isi += '<p class="bh">Pilihan &amp; harga</p><ul class="inc">' + o.map(x => `<li>${CHECK_SVG}<span>${esc(istilahTampil_(x.label))} — <b>${rp(x.price)}</b></span></li>`).join('') + '</ul>';
     if (it.terms) terms = '<p class="bh">Syarat &amp; ketentuan</p>' + bullets(it.terms);
-    if (it.note) terms += `<p class="hint">${esc(it.note)}</p>`;
+    if (it.note) terms += `<p class="hint">${esc(istilahTampil_(it.note))}</p>`;
+  }
+  const posterWrap = $('paketPosterWrap');
+  if (posterWrap) {
+    posterWrap.innerHTML = kind === 'pkg' ? posterPaketHtml_(it) : '';
+    posterWrap.hidden = !posterWrap.innerHTML;
+    ikatPoster_(posterWrap);
   }
   $('paketIsi').outerHTML = '<div id="paketIsi">' + isi + '</div>';
   $('paketTerms').innerHTML = terms;
@@ -461,10 +571,10 @@ function openOrder(kind, idx) {
   if (!it) return;
   ORDER = { kind, item: it, opts: kind === 'pkg' ? opts(it) : [] };
   $('orderTitle').textContent = kind === 'mcu' ? 'Pesan Paket MCU' : 'Pesan Paket';
-  $('orderPackName').textContent = kind === 'promo' ? it.title : it.name;
+  $('orderPackName').textContent = istilahTampil_(kind === 'promo' ? it.title : it.name);
   staffRadios($('ordStaff'), 'paket', 'staff');
   $('ordOptWrap').style.display = ORDER.opts.length ? '' : 'none';
-  $('ordOpt').innerHTML = ORDER.opts.map((o, i) => `<option value="${i}">${esc(o.label)} (${rp(o.price)})</option>`).join('');
+  $('ordOpt').innerHTML = ORDER.opts.map((o, i) => `<option value="${i}">${esc(istilahTampil_(o.label))} (${rp(o.price)})</option>`).join('');
   $('ordDate').min = new Date().toISOString().slice(0, 10);
   closeSheets(); openSheet('sheetOrder');
 }
@@ -475,7 +585,7 @@ function sendOrder(ev) {
   const tgl = new Date($('ordDate').value + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const rencana = tgl + ($('ordNote').value.trim() ? ' (' + $('ordNote').value.trim() + ')' : '');
   let pack = $('orderPackName').textContent.trim();
-  if (ORDER.opts.length) { const o = ORDER.opts[+$('ordOpt').value]; pack += ' - ' + o.label + ' (' + rp(o.price) + ')'; }
+  if (ORDER.opts.length) { const o = ORDER.opts[+$('ordOpt').value]; pack += ' - ' + istilahTampil_(o.label) + ' (' + rp(o.price) + ')'; }
   const msg = S.set.greeting_paket + ' ' + staff.label + ' saya mau Pesan ' + kindLbl + ' Rincian Sebagai Berikut :\nNama Pasien : ' +
     $('ordName').value.trim() + '\nAlamat : ' + $('ordAddr').value.trim() + '\nNama Paket yang di ambil : ' + pack + '\nRencana Pelaksanaan : ' + rencana;
   window.open(waLink(staff.number, msg), '_blank', 'noopener');
@@ -1194,9 +1304,15 @@ function closeSheets(keepScrim) {
 function sheetKeydown(e) {
   const sheet = document.querySelector('.sheet.show');
   if (e.key === 'Escape') {
-    if (sheet) { e.preventDefault(); closeSheets(); }
+    const posterBox = $('posterLightbox');
+    if (posterBox && posterBox.classList.contains('show')) { e.preventDefault(); tutupPoster_(); }
+    else if (sheet) { e.preventDefault(); closeSheets(); }
     else if ($('notifPanel').classList.contains('show')) { closeNotif(); $('bellBtn').focus(); }
     return;
+  }
+  const posterBox = $('posterLightbox');
+  if (e.key === 'Tab' && posterBox && posterBox.classList.contains('show')) {
+    e.preventDefault(); $('posterLightboxClose').focus(); return;
   }
   if (e.key !== 'Tab' || !sheet) return;
   const items = [...sheet.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
@@ -1349,24 +1465,56 @@ function applyTheme(name, save) {
    jadwal-afya-data.json via jadwal-afya.js) digabung di lonceng yang sama,
    di atas notifikasi backend. Status terbaca disimpan per id stabil. */
 const AK = 'hm_afya_notif_seen';
+const CK = 'hm_notif_dibersihkan_v1';
 function afyaNotifs() { return window.AFYA_NOTIFICATIONS || []; }
 function afyaSeen() { try { return JSON.parse(localStorage.getItem(AK) || '[]'); } catch (e) { return []; } }
+function notifDibersihkan_() {
+  try {
+    const v = JSON.parse(localStorage.getItem(CK) || '{}');
+    return { sim: Array.isArray(v.sim) ? v.sim.map(String) : [], backend: Array.isArray(v.backend) ? v.backend.map(String) : [] };
+  } catch (e) { return { sim: [], backend: [] }; }
+}
+function simpanNotifDibersihkan_(v) {
+  try { localStorage.setItem(CK, JSON.stringify({ sim: v.sim.slice(-500), backend: v.backend.slice(-500) })); } catch (e) {}
+}
+function notifTerlihat_() {
+  const bersih = notifDibersihkan_();
+  return {
+    sim: afyaNotifs().filter(n => !bersih.sim.includes(String(n.id))),
+    backend: NT.filter(n => !bersih.backend.includes(String(n.id)))
+  };
+}
+function bersihkanNotifikasi_() {
+  const terlihat = notifTerlihat_();
+  if (!terlihat.sim.length && !terlihat.backend.length) return;
+  const bersih = notifDibersihkan_();
+  bersih.sim = [...new Set(bersih.sim.concat(terlihat.sim.map(n => String(n.id))))];
+  bersih.backend = [...new Set(bersih.backend.concat(terlihat.backend.map(n => String(n.id))))];
+  simpanNotifDibersihkan_(bersih);
+  if (NT[0]) localStorage.setItem(NK, NT[0].id);
+  const aIds = afyaNotifs().map(n => n.id);
+  if (aIds.length) localStorage.setItem(AK, JSON.stringify(aIds.slice(0, 200)));
+  nRender();
+  toast('Pemberitahuan dibersihkan.');
+}
 function nRender() {
   const box = $('notifList'); if (!box) return;
   const seen = localStorage.getItem(NK) || '';
   const aSeen = afyaSeen();
-  const aNotifs = afyaNotifs();
-  const unread = NT.filter(n => String(n.id) > seen).length +
-    aNotifs.filter(n => !aSeen.includes(n.id)).length;
+  const terlihat = notifTerlihat_();
+  const unread = terlihat.backend.filter(n => String(n.id) > seen).length +
+    terlihat.sim.filter(n => !aSeen.includes(n.id)).length;
   const bell = $('bellN');
   bell.textContent = unread; bell.classList.toggle('hidden', !unread);
-  const semua = aNotifs.concat(NT);
+  const semua = terlihat.sim.concat(terlihat.backend);
+  const tombolBersihkan = $('notifClear');
+  if (tombolBersihkan) tombolBersihkan.disabled = !semua.length;
   box.innerHTML = semua.length ? semua.slice(0, 20).map(n =>
-    `<div class="notif-item"><span class="dot"></span><span><b>${esc(n.title || '')}</b>${n.body ? ' — ' + esc(n.body) : ''}<br><small style="color:var(--ink-3)">${esc(n.date || '')}</small></span></div>`).join('')
-    : '<p class="hint" style="margin-top:10px">Belum ada pemberitahuan.</p>';
+    `<div class="notif-item"><span class="dot"></span><span><b>${esc(istilahTampil_(n.title || ''))}</b>${n.body ? ' — ' + esc(istilahTampil_(n.body)) : ''}<br><small style="color:var(--ink-3)">${esc(istilahTampil_(n.date || ''))}</small></span></div>`).join('')
+    : '<p class="hint" style="margin-top:10px">Tidak ada pemberitahuan.</p>';
 }
 function showN(n) {
-  try { new Notification(n.title || 'RS Hermina Balikpapan', { body: n.body || '', icon: 'icon-192.png' }); } catch (e) {}
+  try { new Notification(istilahTampil_(n.title || 'RS Hermina Balikpapan'), { body: istilahTampil_(n.body || ''), icon: 'icon-192.png' }); } catch (e) {}
 }
 async function pollNotif() {
   try { NT = await apiGet('getNotifs') || []; } catch (e) { return; }
@@ -1428,7 +1576,7 @@ function toggleNotif() {
   if (opening) {
     nRender();
     if (NT[0]) localStorage.setItem(NK, NT[0].id);
-    const aIds = afyaNotifs().map(n => n.id);
+    const aIds = notifTerlihat_().sim.map(n => n.id);
     if (aIds.length) localStorage.setItem(AK, JSON.stringify(aIds.slice(0, 200)));
     $('bellN').classList.add('hidden');
   }
@@ -1794,6 +1942,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('bellBtn').addEventListener('click', e => { e.stopPropagation(); toggleNotif(); });
   document.addEventListener('click', e => { if (!e.target.closest('#notifPanel') && !e.target.closest('#bellBtn')) closeNotif(); });
   $('notifPerm').addEventListener('click', askNotif);
+  $('notifClear').addEventListener('click', bersihkanNotifikasi_);
+  $('posterLightboxClose').addEventListener('click', tutupPoster_);
+  $('posterLightbox').addEventListener('click', e => { if (e.target === e.currentTarget) tutupPoster_(); });
+  renderPkgChips(); renderPkgs(); nRender();
   $('menuBtn').addEventListener('click', () => openSheet('sheetMenu'));
   $('btnAdmin').addEventListener('click', openLogin);
   $('btnInstall').addEventListener('click', installApp);

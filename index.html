@@ -1393,6 +1393,80 @@ html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
   #page-jadwal>#payerChips{grid-area:chips;align-self:center}
   #page-jadwal>.count-line{grid-area:count;align-self:center}
 }
+
+/* ================= hm-v26: poster paket, lengkung besar, warna hidup,
+   glass/3D soft untuk RAM 3GB, istilah tampil SIM-RS ================= */
+:root{--radius:22px;--radius-sm:16px;--radius-lg:28px;--yellow:#ffd60a;--yellow-soft:#fff3a6;
+  --green:#00875a;--green-deep:#00613f;--green-soft:rgba(0,135,90,.13);--blue:#0068d8;
+  --accent:#00875a;--accent-deep:#00613f;--accent-soft:rgba(0,135,90,.13);
+  --body-bg:radial-gradient(900px 520px at 8% -8%,rgba(255,214,10,.28),transparent 58%),radial-gradient(900px 620px at 105% 0%,rgba(0,190,120,.22),transparent 55%),linear-gradient(180deg,#f7fff8,#eaf7ee 52%,#e2f2e7);
+  --card-grad:linear-gradient(145deg,rgba(255,255,255,.98),rgba(240,251,243,.94) 58%,rgba(255,248,205,.88));
+  --shadow:0 2px 5px rgba(0,75,45,.07),0 12px 28px rgba(0,75,45,.11);
+  --shadow-lg:0 4px 10px rgba(0,75,45,.10),0 24px 52px rgba(0,75,45,.18);
+  --bar-acrylic:rgba(248,255,249,.78);--sheet-glass:rgba(250,255,251,.86)}
+html[data-theme='gelap']{--green:#35e39a;--green-deep:#8ff5c3;--green-soft:rgba(53,227,154,.16);
+  --blue:#69b7ff;--blue-soft:rgba(105,183,255,.16);--yellow:#ffe45c;--yellow-soft:rgba(255,228,92,.16);
+  --ink:#f2f7f3;--ink-2:#d2ded6;--ink-3:#a9bcb0;--surface:#0c1210;--surface-2:#141d18;--card:#0c1210;
+  --stroke:rgba(143,245,195,.16);--stroke-strong:rgba(143,245,195,.30);
+  --card-grad:linear-gradient(145deg,rgba(24,38,31,.98),rgba(10,17,14,.97) 58%,rgba(35,31,8,.94));
+  --shadow:0 2px 6px rgba(0,0,0,.62),0 14px 34px rgba(0,0,0,.52);
+  --shadow-lg:0 5px 12px rgba(0,0,0,.66),0 28px 58px rgba(0,0,0,.72);
+  --bar-acrylic:rgba(3,8,6,.76);--sheet-glass:rgba(10,17,14,.86);--sheet-bg:#0a100d;--tabbar-bg:#020504;
+  --accent:#35e39a;--accent-deep:#8ff5c3;--accent-soft:rgba(53,227,154,.16);--tabon-ink:#8ff5c3;--tabon-bg:rgba(53,227,154,.18)}
+html[data-theme='gelap'] body{background:radial-gradient(760px 460px at 0% -10%,rgba(0,180,105,.20),transparent 58%),radial-gradient(680px 420px at 110% 0%,rgba(255,214,10,.10),transparent 55%),#000}
+.card,.panel-card,details.faq,.quick button,.chart-wrap,.skin-opt,.skel-card,.promo,.wa-card,.emg-card,.pwa-prompt,.notif-panel{border-radius:var(--radius)}
+.sheet{border-radius:30px 30px 0 0}.toast,.demo-banner,.searchbar,.updated-line{border-radius:18px}
+.btn{border-radius:16px}.chip{border-radius:999px}.icon-btn,.skin-btn{border-radius:15px}
+.util button,.util a{border-radius:15px}.field input,.field select,.field textarea{border-radius:16px}
+.carousel,.map-frame,.amb-map{border-radius:24px}.quick button{border-radius:20px}.quick .ic{border-radius:17px}
+nav.tabbar{border-radius:24px}nav.tabbar button,nav.tabbar .tab-ind{border-radius:17px}
+.afya-note{border-radius:14px}.doc-card .daylist li,#sheetDokter .daylist li{border-radius:12px}
+.card,.panel-card,.quick button,.promo{box-shadow:var(--shadow),var(--edge),var(--edge-b),inset 0 1px 0 rgba(255,255,255,.38)}
+html[data-theme='gelap'] .card,html[data-theme='gelap'] .panel-card,html[data-theme='gelap'] .quick button{
+  box-shadow:var(--shadow),var(--edge),var(--edge-b),inset 0 1px 0 rgba(255,255,255,.10)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header.topbar,nav.tabbar{-webkit-backdrop-filter:blur(20px) saturate(1.65);backdrop-filter:blur(20px) saturate(1.65)}
+  .sheet,.notif-panel{-webkit-backdrop-filter:blur(22px) saturate(1.65);backdrop-filter:blur(22px) saturate(1.65)}
+  .toast{-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+}
+.btn.primary{background:linear-gradient(145deg,#007f52,#006b45 58%,#005c3a);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px rgba(0,122,77,.28)}
+.chip.on{background:linear-gradient(145deg,#007f52,#006b45);color:#fff;box-shadow:0 7px 16px rgba(0,122,77,.24)}
+.paket-head .tag{color:#17451f;background:linear-gradient(145deg,var(--yellow),#ffbf00)}
+html[data-theme='gelap'] .paket-head .tag{color:#17260f}
+@keyframes pageIn{from{opacity:0;transform:translateY(16px) scale(.992)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.982)}to{opacity:1;transform:none}}
+.page.hm-enter .quick button,.page.hm-enter .promo-grid .promo,.page.hm-enter #docList .doc-card,.page.hm-enter #mcuGrid>.card,.page.hm-enter #pkgGrid>.card,.page.hm-enter .pop-grid>.card{animation-duration:.46s}
+@media(hover:hover) and (pointer:fine){
+  .card:hover,.panel-card:hover,.quick button:hover{transform:translateY(-4px) scale(1.006)}
+  .poster-paket:hover img{transform:scale(1.035)}
+}
+.card:active,.quick button:active{transform:scale(.988)}
+/* Poster paket: gambar utuh 4:5, lazy, tanpa layout shift. */
+.poster-paket{display:block;width:100%;padding:0;margin:0 0 var(--sp-4);border:0;border-radius:18px;
+  overflow:hidden;background:var(--surface-2);box-shadow:var(--shadow),var(--edge);cursor:zoom-in}
+.poster-paket img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;
+  transition:transform var(--dur-panel) var(--ease-out)}
+#pkgGrid>.card{overflow:hidden}
+#paketPosterWrap{margin:var(--sp-3) 0 var(--sp-4)}
+#paketPosterWrap .poster-paket{margin:0}
+.poster-lightbox{position:fixed;inset:0;z-index:90;display:none;place-items:center;padding:18px;
+  background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35)}
+.poster-lightbox.show{display:grid;animation:posterIn var(--dur-panel) var(--ease-out)}
+.poster-lightbox img{display:block;max-width:min(920px,100%);max-height:calc(100dvh - 96px);width:auto;height:auto;
+  border-radius:22px;box-shadow:0 28px 70px rgba(0,0,0,.65)}
+.poster-lightbox button{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;min-width:48px;min-height:48px;
+  padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.94);color:#123524;font-weight:800}
+@keyframes posterIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+/* Panel notifikasi + Bersihkan */
+.notif-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.notif-head h2{margin:0}.notif-clear{min-height:40px;padding:8px 14px;border-radius:999px;
+  border:1px solid var(--stroke-strong);background:var(--surface-2);color:var(--ink);font-weight:750}
+.notif-clear:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){
+  .poster-lightbox.show{animation:none}.poster-paket img{transition:none}
+  .card:active,.quick button:active{transform:none}
+}
+@media (prefers-reduced-transparency:reduce){.poster-lightbox{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.94)}}
 </style>
   </head>
   <body>
@@ -1464,7 +1538,7 @@ html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
 
       <!-- Notification panel -->
       <div class="notif-panel" id="notifPanel" role="region" aria-label="Pemberitahuan">
-        <h2>Pemberitahuan</h2>
+        <div class="notif-head"><h2>Pemberitahuan</h2><button type="button" class="notif-clear" id="notifClear">Bersihkan</button></div>
         <p class="hint" style="margin-bottom:6px">Aktifkan notifikasi untuk info promo dan perubahan jadwal dokter.</p>
         <button type="button" class="btn primary" id="notifPerm" style="width:100%">Aktifkan Notifikasi</button>
         <div id="notifList"><p class="hint" style="margin-top:10px">Memuat pemberitahuan…</p></div>
@@ -1617,7 +1691,7 @@ html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
       <!-- ================= JADWAL ================= -->
       <main class="page" id="page-jadwal" data-page="jadwal">
         <h1 class="page-title">Jadwal Dokter</h1>
-        <p class="sub">Status praktek mengikuti data AFYA. Booking situs khusus klinik <b>Padma</b> (Non BPJS); jadwal BPJS/Kamala via Mobile JKN.</p>
+        <p class="sub">Status praktek mengikuti data SIM-RS. Booking situs khusus klinik <b>Padma</b> (Non BPJS); jadwal BPJS/Kamala via Mobile JKN.</p>
 
         <div class="updated-line">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
@@ -1877,7 +1951,7 @@ html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
           </details>
           <details class="faq">
             <summary>Bagaimana jika jadwal dokter berubah?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-            <div class="body">Status mengikuti data AFYA: “Praktek”, “Berubah Sementara”, “Jadwal Berubah Permanen”, atau “Tidak Praktek” beserta tanggalnya. Pasien yang sudah booking dihubungi petugas bila terdampak.</div>
+            <div class="body">Status mengikuti data SIM-RS: “Praktek”, “Berubah Sementara”, “Jadwal Berubah Permanen”, atau “Tidak Praktek” beserta tanggalnya. Pasien yang sudah booking dihubungi petugas bila terdampak.</div>
           </details>
           <details class="faq">
             <summary>Data saya tidak ditemukan saat Cek Data. Bagaimana?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -1885,7 +1959,7 @@ html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
           </details>
           <details class="faq">
             <summary>Apakah situs ini menggantikan aplikasi Hermina?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-            <div class="body">Tidak. Katalog ini melengkapi Halo Hermina dan Mobile JKN, dengan sumber jadwal yang sama (AFYA).</div>
+            <div class="body">Tidak. Katalog ini melengkapi Halo Hermina dan Mobile JKN, dengan sumber jadwal yang sama (SIM-RS).</div>
           </details>
         </section>
         <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
@@ -2043,6 +2117,7 @@ html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
       <div class="grab"></div>
       <h3 id="paketTitle">Detail Paket</h3>
       <p class="sheet-sub">Harga: <b id="paketHarga">—</b></p>
+      <div id="paketPosterWrap" hidden></div>
       <ul class="inc" id="paketIsi"></ul>
       <div id="paketTerms"></div>
       <button type="button" class="btn primary" style="width:100%;margin-top:14px" id="paketPesanBtn">Pesan Paket Ini</button>
@@ -2096,6 +2171,11 @@ html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
         <button type="submit" class="btn primary" id="editSave" style="width:100%;margin-top:6px">Simpan</button>
         <button type="button" class="btn red" id="editDel" style="width:100%;margin-top:8px">Hapus Data Ini</button>
       </form>
+    </div>
+
+    <div class="poster-lightbox" id="posterLightbox" role="dialog" aria-modal="true" aria-label="Poster paket ukuran besar" hidden>
+      <button type="button" id="posterLightboxClose">Tutup</button>
+      <img id="posterLightboxImg" src="" alt="" width="900" height="1125" />
     </div>
 
     <div class="toast" id="toast" role="status"></div>
