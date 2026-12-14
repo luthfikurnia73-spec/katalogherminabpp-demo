@@ -396,6 +396,8 @@ function applySettings() {
   $('spgdtBar').onclick = () => window.open(waLink(ig.number, S.set.spgdt_message || ''), '_blank', 'noopener');
   $('emgLink').onclick = () => { location.href = 'tel:+' + ig.number; };
   const emgBig = $('emgBigBtn'); if (emgBig) emgBig.onclick = () => { location.href = 'tel:+' + ig.number; };
+  const spgdtCall = $('spgdtCallBtn'); if (spgdtCall) spgdtCall.onclick = () => { location.href = 'tel:+' + ig.number; };
+  const spgdtWa = $('spgdtWaBtn'); if (spgdtWa) spgdtWa.onclick = () => window.open(waLink(ig.number, S.set.spgdt_message || ''), '_blank', 'noopener');
   $('igBtn').onclick = () => window.open(safeUrl(S.set.instagram_url) || '#', '_blank', 'noopener');
   $('igBtn').textContent = 'Instagram RS ' + (S.set.instagram_label || '');
 }
@@ -1309,7 +1311,7 @@ async function sendRating(ev) {
 }
 
 /* ---------- Sheets & navigasi sub-halaman ---------- */
-const PAGES = ['beranda', 'jadwal', 'paket', 'cek-data', 'bantuan', 'admin'];
+const PAGES = ['beranda', 'jadwal', 'paket', 'ambulans', 'bantuan', 'admin'];
 let SHEET_RETURN = null; /* pemicu sheet, untuk mengembalikan fokus saat sheet ditutup */
 function openSheet(id) {
   const ae = document.activeElement;
@@ -1357,6 +1359,7 @@ function sheetKeydown(e) {
   else if (!e.shiftKey && ae === last) { e.preventDefault(); first.focus(); }
 }
 function go(page, anchor) {
+  if (page === 'cek-data') page = 'ambulans'; /* tautan lama */
   if (!PAGES.includes(page)) page = 'beranda';
   if (page === 'admin' && !S.token) { openLogin(); return; }
   const target = '#/' + page;
@@ -1430,6 +1433,8 @@ function showPage(page, anchor) {
 function routeFromHash() {
   if (/^#dr=/.test(location.hash)) { openFromHash(); return; }
   const m = /^#\/([\w-]+)(?:\/([\w-]+))?/.exec(location.hash);
+  if (m && m[1] === 'cek-data') { history.replaceState(null, '', '#/ambulans'); showPage('ambulans'); return; } /* tautan lama */
+  if (m && m[1] === 'bantuan' && m[2] === 'sec-ambulans') { history.replaceState(null, '', '#/ambulans'); showPage('ambulans'); return; } /* tautan lama */
   const page = m && PAGES.includes(m[1]) ? m[1] : 'beranda';
   if (page === 'admin' && !S.token) { showPage('beranda'); return; }
   showPage(page, m && m[2] ? m[2] : undefined);
@@ -2044,9 +2049,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (AM.lat == null) { initMap(); toast('Peta dibuka — tandai lokasi jemput.'); return; }
     window.open('https://www.google.com/maps?q=' + AM.lat.toFixed(6) + ',' + AM.lon.toFixed(6), '_blank', 'noopener');
   });
-  /* inisialisasi peta ambulans saat halaman bantuan pertama dibuka */
-  const ambObserver = new MutationObserver(() => { if ($('page-bantuan').classList.contains('active')) initMap(); });
-  ambObserver.observe($('page-bantuan'), { attributes: true, attributeFilter: ['class'] });
+  /* inisialisasi peta ambulans saat halaman ambulans pertama dibuka;
+     dibuka lagi: segarkan ukuran peta (Leaflet di wadah tersembunyi) */
+  const ambObserver = new MutationObserver(() => {
+    if (!$('page-ambulans').classList.contains('active')) return;
+    if (AM.map) setTimeout(() => AM.map && AM.map.invalidateSize(), 120); else initMap();
+  });
+  ambObserver.observe($('page-ambulans'), { attributes: true, attributeFilter: ['class'] });
   /* admin */
   $('loginForm').addEventListener('submit', doLogin);
   $('adminSearch').addEventListener('input', debounce(renderAdmin));

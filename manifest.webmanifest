@@ -42,7 +42,7 @@
     {
       "name": "Pesan Ambulans",
       "short_name": "Ambulans",
-      "url": "./#/bantuan/sec-ambulans",
+      "url": "./#/ambulans",
       "icons": [
         {
           "src": "icon-192.png",

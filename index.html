@@ -710,7 +710,7 @@ html[data-theme='gelap'] .leaflet-tile{filter:invert(.92) hue-rotate(180deg) bri
 
   /* Cek data & admin */
 
-  #page-cek-data .panel-card{max-width:780px}
+  #page-ambulans .panel-card{max-width:780px}
 
   #page-admin .tbl-wrap{overflow-x:auto}
 
@@ -740,7 +740,6 @@ a.staff-opt{text-decoration:none;color:inherit;cursor:pointer}
 
 .notif-panel.show{display:block}
 
-#afya-verif-detail:empty{display:none}
 
 #sheetDokter .daylist{list-style:none;margin:8px 0 0;padding:10px 0 0;border-top:1px solid var(--stroke)}
 
@@ -1381,10 +1380,10 @@ html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
   .pwa-actions .btn{flex:none}
 }
 
-/* --- Cek Data rata tengah; desktop jadwal dengan baris tanggal --- */
-#page-cek-data.active>*{max-width:780px;margin-inline:auto}
-#page-cek-data>.sub{max-width:780px}
-#page-cek-data .panel-card{margin-top:var(--sp-4)}
+/* --- Ambulans rata tengah; desktop jadwal dengan baris tanggal --- */
+#page-ambulans.active>*{max-width:780px;margin-inline:auto}
+#page-ambulans>.sub{max-width:780px}
+#page-ambulans .panel-card{margin-top:var(--sp-4)}
 @media(min-width:1024px){
   .page>section{margin-top:0}
   #page-paket>section{margin-top:var(--sp-5)}
@@ -1640,9 +1639,9 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
             <span class="ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7s-4.5.2-4.5-2.5C7.5 2 12 2.6 12 7ZM12 7s4.5.2 4.5-2.5C16.5 2 12 2.6 12 7Z"/></svg></span>
             Paket &amp; Promo
           </button>
-          <button type="button" data-go="cek-data">
-            <span class="ic t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-            Cek Data Saya
+          <button type="button" data-go="ambulans">
+            <span class="ic r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 17v-6l3-5h7v11M15 10h3.5L21 13.5V17"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M10.5 8.5v4M8.5 10.5h4"/></svg></span>
+            Pesan Ambulans
           </button>
           <button type="button" data-go="bantuan">
             <span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg></span>
@@ -1830,53 +1829,65 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
         <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
       </main>
 
-      <!-- ================= CEK DATA ================= -->
-      <main class="page" id="page-cek-data" data-page="cek-data">
-        <h1 class="page-title">Cek Data Saya</h1>
-        <p class="sub">Pastikan data Anda terdaftar sebelum booking, agar tidak ada rekam medis ganda.</p>
+      <!-- ================= PESAN AMBULANS (SPGDT) ================= -->
+      <main class="page" id="page-ambulans" data-page="ambulans">
+        <h1 class="page-title">Pesan Ambulans</h1>
+        <p class="sub">Layanan SPGDT &amp; IGD 24 jam RS Hermina Balikpapan.</p>
 
-        <div class="panel-card" style="margin-top:18px">
-          <div id="afya-verif">
-            <div class="field">
-              <label for="afya-verif-norm">Nomor Rekam Medis (No. RM)</label>
-              <input id="afya-verif-norm" type="text" inputmode="numeric" placeholder="Contoh: 00xxxxxx" autocomplete="off" />
-            </div>
-            <div class="field">
-              <label for="afya-verif-nik">NIK (KTP)</label>
-              <input id="afya-verif-nik" type="text" inputmode="numeric" maxlength="16" placeholder="16 digit NIK" autocomplete="off" />
-            </div>
-            <div class="field">
-              <label for="afya-verif-nama">Nama Lengkap</label>
-              <input id="afya-verif-nama" type="text" placeholder="Sesuai KTP" autocomplete="off" />
-            </div>
-            <div class="filter-row">
-              <div class="field">
-                <label for="afya-verif-tgllahir">Tanggal Lahir</label>
-                <input id="afya-verif-tgllahir" type="date" />
-              </div>
-              <div class="field">
-                <label for="afya-verif-nohp">Nomor HP / WhatsApp</label>
-                <input id="afya-verif-nohp" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="off" />
-              </div>
-            </div>
-            <button type="button" class="btn primary" style="width:100%" onclick="window.AFYA_VERIF &amp;&amp; AFYA_VERIF.cekDataSaya()">Cari Data Saya</button>
-            <div id="afya-verif-detail" style="margin-top:12px"></div>
+        <div class="emg-card" style="margin-top:18px">
+          <h3>Keadaan Darurat?</h3>
+          <p>Kondisi mengancam nyawa: telepon SPGDT sekarang, atau datang langsung ke IGD (24 jam).</p>
+          <div class="doc-actions">
+            <button type="button" class="btn" id="spgdtCallBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg>
+              Telepon SPGDT
+            </button>
+            <button type="button" class="btn" id="spgdtWaBtn">WhatsApp SPGDT</button>
           </div>
-
-          <ul class="rules">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Isi <b>minimal 2 kunci pencarian</b> — misalnya No. RM + tanggal lahir, atau NIK + nomor HP.</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>NIK atau No. RM tidak bisa dipakai sendirian — harus didampingi kunci lain.</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Hasil ditampilkan <b>ter-mask</b> (sebagian disamarkan) demi keamanan data Anda.</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Booking <b>dieksekusi setelah Anda menekan “Ya, ini data saya”</b>. Data tidak ditemukan? Daftar dulu melalui petugas.</span></li>
-          </ul>
+          <div class="done-note" id="spgdtNote">SPGDT (IGD) RS Hermina Balikpapan: 0812-5779-3819, siaga 24 jam.</div>
         </div>
+
+        <section id="sec-ambulans">
+          <h2 class="sec">Pesan Ambulans</h2>
+          <div class="panel-card">
+            <p class="sub" style="margin:0 0 14px;font-size:14px">Isi data penjemputan. Mengancam nyawa? Telepon SPGDT di atas sekarang juga.</p>
+            <form id="ambForm">
+              <div class="field">
+                <span class="fld-label">Pilih Petugas</span>
+                <div class="staff-list" id="ambStaff"></div>
+              </div>
+              <div class="field"><label for="aName">Nama Pemesan</label><input id="aName" type="text" placeholder="Nama Anda sebagai pemesan" /></div>
+              <div class="field"><label for="aPat">Nama Pasien</label><input id="aPat" type="text" placeholder="Nama pasien yang dijemput" /></div>
+              <div class="filter-row">
+                <div class="field"><label for="aTel">Nomor Telepon Pemesan</label><input id="aTel" type="tel" placeholder="08xxxxxxxxxx" /></div>
+                <div class="field">
+                  <label for="aNeed">Kebutuhan</label>
+                  <select id="aNeed"><option>Ambulans gawat darurat</option><option>Ambulans transport (rujukan)</option><option>Ambulans jenazah</option></select>
+                </div>
+              </div>
+              <div class="field"><label for="aDest">Tujuan</label><input id="aDest" type="text" placeholder="cth. IGD RS Hermina Balikpapan" /></div>
+              <div class="field"><label for="aAddr">Alamat Jemput</label><input id="aAddr" type="text" placeholder="Alamat lengkap titik jemput" /></div>
+              <button type="button" class="btn ghost" id="gpsBtn" style="width:100%">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8.5"/></svg>
+                Ambil Titik GPS Saya
+              </button>
+              <p class="hint" id="aCoord">Koordinat belum diambil. Anda juga bisa mengetuk peta untuk menandai titik jemput.</p>
+              <div id="a-map" class="amb-map" aria-label="Peta titik jemput"></div>
+              <div class="doc-actions">
+                <button type="button" class="btn ghost" id="ambMapBtn">Buka Peta</button>
+                <button type="submit" class="btn red">Pesan Ambulans</button>
+              </div>
+              <div class="done-note" id="ambDone">Formulir membuka WhatsApp petugas IGD beserta titik jemput Anda.</div>
+            </form>
+          </div>
+        </section>
         <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
       </main>
 
       <!-- ================= LAYANAN & BANTUAN ================= -->
       <main class="page" id="page-bantuan" data-page="bantuan">
         <h1 class="page-title">Layanan &amp; Bantuan</h1>
-        <p class="sub">Tanya tarif, konsultasi, telemedicine, ambulans, dan darurat.</p>
+        <p class="sub">Tanya tarif, konsultasi, telemedicine, dan darurat.</p>
 
         <div class="emg-card" style="margin-top:18px">
           <h3>Keadaan Darurat?</h3>
@@ -1948,63 +1959,7 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
           </div>
         </section>
 
-        <!-- Ambulans -->
-        <section id="sec-ambulans">
-          <h2 class="sec">Pesan Ambulans</h2>
-          <div class="panel-card">
-            <p class="sub" style="margin:0 0 14px;font-size:14px">Isi data penjemputan. Mengancam nyawa? Gunakan Emergency Call di atas.</p>
-            <form id="ambForm">
-              <div class="field">
-                <span class="fld-label">Pilih Petugas</span>
-                <div class="staff-list" id="ambStaff"></div>
-              </div>
-              <div class="field"><label for="aName">Nama Pemesan</label><input id="aName" type="text" placeholder="Nama Anda sebagai pemesan" /></div>
-              <div class="field"><label for="aPat">Nama Pasien</label><input id="aPat" type="text" placeholder="Nama pasien yang dijemput" /></div>
-              <div class="filter-row">
-                <div class="field"><label for="aTel">Nomor Telepon Pemesan</label><input id="aTel" type="tel" placeholder="08xxxxxxxxxx" /></div>
-                <div class="field">
-                  <label for="aNeed">Kebutuhan</label>
-                  <select id="aNeed"><option>Ambulans gawat darurat</option><option>Ambulans transport (rujukan)</option><option>Ambulans jenazah</option></select>
-                </div>
-              </div>
-              <div class="field"><label for="aDest">Tujuan</label><input id="aDest" type="text" placeholder="cth. IGD RS Hermina Balikpapan" /></div>
-              <div class="field"><label for="aAddr">Alamat Jemput</label><input id="aAddr" type="text" placeholder="Alamat lengkap titik jemput" /></div>
-              <button type="button" class="btn ghost" id="gpsBtn" style="width:100%">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8.5"/></svg>
-                Ambil Titik GPS Saya
-              </button>
-              <p class="hint" id="aCoord">Koordinat belum diambil. Anda juga bisa mengetuk peta untuk menandai titik jemput.</p>
-              <div id="a-map" class="amb-map" aria-label="Peta titik jemput"></div>
-              <div class="doc-actions">
-                <button type="button" class="btn ghost" id="ambMapBtn">Buka Peta</button>
-                <button type="submit" class="btn red">Pesan Ambulans</button>
-              </div>
-              <div class="done-note" id="ambDone">Formulir membuka WhatsApp petugas IGD beserta titik jemput Anda.</div>
-            </form>
-          </div>
-        </section>
 
-        <section>
-          <h2 class="sec">Arahkan ke Kanal Resmi</h2>
-          <div class="card">
-            <div class="dir-card">
-              <span class="ic b" style="background:linear-gradient(145deg,#3d9bff,#0066d6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
-              <div>
-                <h3>Pasien BPJS — Mobile JKN</h3>
-                <p>Jadwal Kamala/BPJS tidak bisa dibooking di situs ini. Daftar lewat aplikasi <b>Mobile JKN</b>.</p>
-              </div>
-            </div>
-          </div>
-          <div class="card">
-            <div class="dir-card">
-              <span class="ic g" style="background:linear-gradient(145deg,#15a96c,#077a47)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M3 12h18" stroke-width="3"/></svg></span>
-              <div>
-                <h3>Aplikasi Resmi Hermina</h3>
-                <p>Katalog ini melengkapi aplikasi resmi Halo Hermina, bukan menggantikannya.</p>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <section>
           <h2 class="sec">Sering Ditanyakan</h2>
@@ -2013,16 +1968,16 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
             <div class="body">Pasien Non BPJS untuk klinik <b>Padma</b> — dokter spesialis dan dokter gigi umum. Pasien BPJS diarahkan mendaftar lewat Mobile JKN.</div>
           </details>
           <details class="faq">
-            <summary>Kenapa harus cek data dulu sebelum booking?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-            <div class="body">Agar booking tercatat pada rekam medis yang benar dan tidak tercipta data pasien ganda. Pencarian memakai minimal 2 kunci (No. RM, NIK, nama, tanggal lahir, nomor HP), hasilnya ter-mask, dan Anda sendiri yang mengonfirmasi “Ya, ini data saya”.</div>
+            <summary>Bagaimana booking diproses setelah saya kirim?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="body">Booking diteruskan ke WhatsApp petugas. Petugas memeriksa data Anda — termasuk memastikan tercatat pada rekam medis yang benar agar tidak ada data pasien ganda — lalu mengonfirmasi jadwal Anda.</div>
           </details>
           <details class="faq">
             <summary>Bagaimana jika jadwal dokter berubah?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
             <div class="body">Status mengikuti data SIM-RS: “Praktek”, “Berubah Sementara”, “Jadwal Berubah Permanen”, atau “Tidak Praktek” beserta tanggalnya. Pasien yang sudah booking dihubungi petugas bila terdampak.</div>
           </details>
           <details class="faq">
-            <summary>Data saya tidak ditemukan saat Cek Data. Bagaimana?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-            <div class="body">Artinya Anda mungkin belum terdaftar sebagai pasien RS Hermina Balikpapan. Silakan daftar dulu melalui petugas pendaftaran (bagian Konsultasi di atas) — setelah terdaftar, Anda bisa booking lewat situs ini.</div>
+            <summary>Saya belum pernah berobat di RS Hermina Balikpapan. Bisa booking?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="body">Bisa dibantu petugas. Sampaikan lewat WhatsApp (bagian Konsultasi di atas) bahwa Anda pasien baru — petugas mendaftarkan Anda terlebih dahulu, lalu booking jadwalnya.</div>
           </details>
           <details class="faq">
             <summary>Apakah situs ini menggantikan aplikasi Hermina?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -2078,9 +2033,9 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7s-4.5.2-4.5-2.5C7.5 2 12 2.6 12 7ZM12 7s4.5.2 4.5-2.5C16.5 2 12 2.6 12 7Z"/></svg>
         Paket
       </button>
-      <button type="button" data-go="cek-data">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
-        Cek Data
+      <button type="button" data-go="ambulans">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 17v-6l3-5h7v11M15 10h3.5L21 13.5V17"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M10.5 8.5v4M8.5 10.5h4"/></svg>
+        Ambulans
       </button>
       <button type="button" data-go="bantuan">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.2 9.2A2.9 2.9 0 1 1 12 12.2c-.8 0-1 .5-1 1.3"/><circle cx="12" cy="17" r=".4" fill="currentColor"/></svg>
@@ -2108,7 +2063,7 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
         <button type="button" data-go="bantuan" data-anchor="sec-tanya"><span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.2 9.2A2.9 2.9 0 1 1 12 12.2c-.8 0-1 .5-1 1.3"/><circle cx="12" cy="17" r=".4" fill="currentColor"/></svg></span>Tanya Tarif &amp; Layanan<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
         <button type="button" id="temaMenuBtn"><span class="ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 1 9-9c0 1.9-1.5 3-3.2 3h-1.6a2.3 2.3 0 0 0-1.8 3.6c.4.4.6.9.6 1.4 0 1.7-1.3 3-3 3Z"/><circle cx="7.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/></svg></span>Tema Tampilan<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
         <button type="button" data-go="bantuan"><span class="ic r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg></span>Darurat / Emergency Call<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
-        <button type="button" data-go="bantuan" data-anchor="sec-ambulans"><span class="ic r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 17v-6l3-5h7v11M15 10h3.5L21 13.5V17"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M10.5 8.5v4M8.5 10.5h4"/></svg></span>Pesan Ambulans<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+        <button type="button" data-go="ambulans"><span class="ic r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 17v-6l3-5h7v11M15 10h3.5L21 13.5V17"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M10.5 8.5v4M8.5 10.5h4"/></svg></span>Pesan Ambulans<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
       </div>
     </div>
 
@@ -2175,7 +2130,7 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
           <div class="field"><label for="bkHp">Nomor HP / WhatsApp</label><input id="bkHp" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="off" /></div>
         </div>
         <button type="submit" class="btn wa" style="width:100%">Lanjut ke WhatsApp</button>
-        <div class="done-note" id="bookDone">Booking diteruskan ke WhatsApp petugas. Pastikan data terverifikasi di Cek Data agar dapat dieksekusi.</div>
+        <div class="done-note" id="bookDone">Booking diteruskan ke WhatsApp petugas. Petugas memeriksa data Anda lalu mengonfirmasi jadwal.</div>
       </form>
     </div>
 
@@ -2252,7 +2207,8 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
     <script>/* Halaman awal + banner demo dipasang sedini mungkin (sebelum app.js defer)
        agar tidak ada kedip halaman kosong/banner yang sudah ditutup. */
     try{var p=(location.hash.match(/^#\/([\w-]+)/)||[])[1];
-    if(['jadwal','paket','cek-data','bantuan'].indexOf(p)<0)p='beranda';
+    if(p==='cek-data')p='ambulans';
+    if(['jadwal','paket','ambulans','bantuan'].indexOf(p)<0)p='beranda';
     var el=document.getElementById('page-'+p);if(el)el.classList.add('active');
     document.querySelectorAll('nav.tabbar [data-go]').forEach(function(b){
       if(b.getAttribute('data-go')===p){b.classList.add('on');b.setAttribute('aria-current','page')}});

@@ -602,7 +602,7 @@
       trackEvent('booking_perlu_verifikasi', f.dokter || '', {});
       return Promise.resolve({
         tercatat: false, perluVerifikasi: true,
-        error: 'Verifikasi data Anda dulu lewat form "Cek Data Saya" dan tekan "Ya, ini data saya" — setelah itu tombol booking aktif.'
+        error: 'Booking diteruskan ke WhatsApp petugas; petugas memeriksa data Anda sebelum memproses.'
       });
     }
     trackEvent('booking_submit', f.dokter || '', { tanggalRencana: f.tanggalRencana || '', penjaminan: f.penjaminan || '' });
@@ -879,7 +879,7 @@
       var inp = 'width:100%;padding:8px;border:1px solid var(--stroke-strong,#d1d5db);border-radius:6px;';
       box.innerHTML =
         '<div style="border:1px solid var(--stroke,#e5e7eb);border-radius:8px;padding:12px;">' +
-        '<div style="font-weight:700;margin-bottom:4px;">Cek Data Saya</div>' +
+        '<div style="font-weight:700;margin-bottom:4px;">Verifikasi Data</div>' +
         '<div style="font-size:13px;color:var(--ink-3,#4b5563);margin-bottom:8px;">Sebelum booking, pastikan data Anda sudah terdaftar. ' +
         'Isi minimal <strong>dua</strong> data: NIK / No. Rekam Medis + tanggal lahir / no. HP / nama.</div>' +
         '<label style="' + gaya + '">NIK (sesuai KTP)<input id="afya-verif-nik" inputmode="numeric" maxlength="16" style="' + inp + '" placeholder="16 digit NIK"></label>' +
@@ -887,7 +887,7 @@
         '<label style="' + gaya + '">Nama lengkap<input id="afya-verif-nama" style="' + inp + '" placeholder="Sesuai KTP"></label>' +
         '<label style="' + gaya + '">Tanggal lahir<input id="afya-verif-tgllahir" type="date" style="' + inp + '"></label>' +
         '<label style="' + gaya + '">No. HP / WhatsApp<input id="afya-verif-nohp" inputmode="tel" style="' + inp + '" placeholder="08xxxxxxxxxx"></label>' +
-        '<button type="button" onclick="AFYA_VERIF.cekDataSaya()" style="margin-top:8px;padding:9px 16px;border-radius:6px;background:#1d4ed8;color:#fff;border:0;cursor:pointer;">Cek Data Saya</button>' +
+        '<button type="button" onclick="AFYA_VERIF.cekDataSaya()" style="margin-top:8px;padding:9px 16px;border-radius:6px;background:#1d4ed8;color:#fff;border:0;cursor:pointer;">Periksa Data</button>' +
         '<div id="afya-verif-detail" style="margin-top:10px;"></div>' +
         '</div>';
     }
