@@ -110,14 +110,135 @@ function staffBtns(msg) {
 }
 
 /* ---------- Muat data (cache lokal + backend, seperti live) ---------- */
-function buildGroups() {
-  const map = {};
-  S.docRows.forEach(r => {
-    const k = (r.payer || 'Non BPJS') + '|' + r.name;
-    const g = map[k] || (map[k] = { name: r.name, spec: r.specialization, payer: r.payer || 'Non BPJS', days: {}, _lc: String(r.name || '').toLowerCase() });
-    g.days[r.day] = r.schedule;
+/* SINKRONISASI NAMA MENGACU AFYA (perintah pengguna 14 Des 2026):
+   nama dokter, klinik, dan spesialisasi yang TAMPIL diambil verbatim
+   dari AFYA — titik, koma, dan huruf besar/kecil persis apa adanya.
+   Data backend (sheet Doctors) hanya ditempelkan sebagai field
+   tambahan (mis. photoUrl) lewat pencocokan ternormalisasi di bawah;
+   ejaan backend tidak pernah menimpa nama AFYA. Pencocokan ini juga
+   yang membuat status/keterangan AFYA selalu tercocok ke kartunya:
+   kartu dan status sama-sama memakai nama persis AFYA. */
+const namaToken_ = s => String(s || '').replace(/\u00a0/g, ' ').toLowerCase()
+  .replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean);
+const namaNorm_ = s => namaToken_(s).join(' ');
+/* Inti nama: buang awalan dr/drg dan potong mulai penanda gelar
+   (Sp..., Subsp, fellowship) — sisa token adalah nama orangnya. */
+function namaInti_(s) {
+  const t = namaToken_(s);
+  if (t[0] === 'dr' || t[0] === 'drg') t.shift();
+  const gelar = ['subsp', 'finasim', 'finsdv', 'faadv', 'fiha', 'faca', 'fics', 'finss', 'fisr', 'internist'];
+  const out = [];
+  for (const w of t) {
+    if (w === 'sp' || /^sp[a-z]{1,6}$/.test(w) || gelar.includes(w)) break;
+    out.push(w);
+  }
+  return out;
+}
+function jarakEdit_(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+/* Dua token nama dianggap sama: persis, inisial vs kata penuh
+   (A. ~ Achmad, M. ~ Muhammad), atau beda ejaan kecil
+   (Renatha ~ Rennatha, Hikmah ~ Nikmah, Mohammad ~ Muhammad). */
+function tokenCocok_(a, b) {
+  if (a === b) return true;
+  if (a.length === 1 && b.startsWith(a)) return true;
+  if (b.length === 1 && a.startsWith(b)) return true;
+  if (a.length >= 6 && b.length >= 6) return jarakEdit_(a, b) <= 2;
+  if (a.length >= 4 && b.length >= 4) return jarakEdit_(a, b) <= 1;
+  return false;
+}
+/* Skor kesamaan inti nama: jumlah token yang sejajar cocok (LCS),
+   token ekstra di salah satu sisi (nama tengah/gelar) ditoleransi. */
+function skorNamaInti_(a, b) {
+  const d = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = tokenCocok_(a[i - 1], b[j - 1]) ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]);
+  return d[a.length][b.length];
+}
+/* Padanan AFYA untuk satu nama backend: persis > ternormalisasi
+   (abaikan titik/koma/spasi/kapital) > inti nama terbaik yang unik.
+   Null bila tidak ada padanan yang meyakinkan — tidak ditebak. */
+function cariNamaAfya_(namaBackend, namaAfyaList) {
+  if (namaAfyaList.includes(namaBackend)) return namaBackend;
+  const nb = namaNorm_(namaBackend);
+  const norm = namaAfyaList.filter(n => namaNorm_(n) === nb);
+  if (norm.length === 1) return norm[0];
+  const intiB = namaInti_(namaBackend);
+  if (!intiB.length) return null;
+  let best = null, bestScore = -1, secondScore = -1;
+  namaAfyaList.forEach(n => {
+    const intiA = namaInti_(n);
+    if (!intiA.length || !tokenCocok_(intiB[0], intiA[0])) return;
+    const skor = skorNamaInti_(intiB, intiA);
+    const minLen = Math.min(intiB.length, intiA.length);
+    if (skor < Math.ceil(minLen * 0.6) || (skor < 2 && skor < minLen)) return;
+    /* Skor 1 hanya meyakinkan bila token pertamanya persis sama
+       (Koerniasari, Aryani) — bukan sekadar mirip (Christian ~ Christiana). */
+    if (skor === 1 && intiB[0] !== intiA[0]) return;
+    if (skor > bestScore) { secondScore = bestScore; bestScore = skor; best = n; }
+    else if (skor > secondScore) secondScore = skor;
   });
-  S.groups = Object.values(map).sort((a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
+  return bestScore > secondScore ? best : null;
+}
+const SPEC_SEMBUNYI_ = ['dokter umum', 'umum', 'kedokteran umum', 'general practitioner',
+  'fisioterapis', 'fisioterapi', 'physiotherapist', 'physiotherapy'];
+function buildGroups() {
+  const afya = (window.AFYA_JADWAL && Array.isArray(AFYA_JADWAL.doctors) && AFYA_JADWAL.doctors.length)
+    ? AFYA_JADWAL.doctors : null;
+  if (!afya) {
+    /* Fallback sebelum data AFYA tiba / bila sinkron gagal: backend. */
+    const map = {};
+    S.docRows.forEach(r => {
+      const k = (r.payer || 'Non BPJS') + '|' + r.name;
+      const g = map[k] || (map[k] = { name: r.name, spec: r.specialization, payer: r.payer || 'Non BPJS', days: {}, _lc: String(r.name || '').toLowerCase() });
+      g.days[r.day] = r.schedule;
+    });
+    S.groups = Object.values(map).sort((a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
+    return;
+  }
+  /* AFYA master: satu kartu per nama+klinik AFYA (verbatim), jadwal
+     dari AFYA, kanal dari AFYA. Semua dokter AFYA tampil kecuali
+     Dokter Umum & Fisioterapis (aturan kanal/hidden yang berlaku). */
+  const map = {};
+  afya.forEach(r => {
+    if (SPEC_SEMBUNYI_.includes(String(r.specialization || '').trim().toLowerCase())) return;
+    const k = r.name + '|' + (r.clinic || '');
+    const g = map[k] || (map[k] = {
+      name: r.name, spec: r.specialization, clinic: r.clinic || '',
+      kanal: r.kanal || null, payer: 'Non BPJS', days: {}, afya: true,
+      backendNames: [], photoUrl: '',
+      _payers: new Set(),
+      _lc: (r.name + ' ' + (r.specialization || '') + ' ' + (r.clinic || '')).toLowerCase()
+    });
+    if (r.kanal === 'PADMA') g.kanal = 'PADMA';
+    g._payers.add(r.payer || 'Non BPJS');
+    if (r.day && r.schedule) {
+      const ada = g.days[r.day] ? g.days[r.day].split(' / ') : [];
+      if (!ada.includes(r.schedule)) ada.push(r.schedule);
+      g.days[r.day] = ada.join(' / ');
+    }
+  });
+  /* Tempel field tambahan backend (photoUrl) lewat pencocokan
+     ternormalisasi/inti nama; nama tampil tetap verbatim AFYA. */
+  const namaAfyaList = [...new Set(afya.map(r => r.name))];
+  const backendKeAfya = {};
+  [...new Set(S.docRows.map(r => r.name).filter(Boolean))].forEach(nb => {
+    const padanan = cariNamaAfya_(nb, namaAfyaList);
+    if (padanan) (backendKeAfya[padanan] = backendKeAfya[padanan] || []).push(nb);
+  });
+  S.groups = Object.values(map).map(g => {
+    g.payer = g.kanal === 'PADMA' ? 'Non BPJS' : (g._payers.has('BPJS') ? 'BPJS' : 'Non BPJS');
+    delete g._payers;
+    g.backendNames = backendKeAfya[g.name] || [];
+    const foto = S.docRows.find(r => g.backendNames.includes(r.name) && r.photoUrl);
+    if (foto) g.photoUrl = foto.photoUrl;
+    return g;
+  }).sort((a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name) || a.clinic.localeCompare(b.clinic));
 }
 let AFYA_GAGAL = false; /* true bila data sinkron AFYA gagal dimuat (statis + backend) */
 function renderJadwalUpdate() {
@@ -382,9 +503,19 @@ function fillSpecs() {
 function filteredGroups() {
   const q = ($('jadwalSearch').value || '').toLowerCase();
   const spec = $('doctorSpec').value, day = $('doctorDay').value;
+  /* Filter Padma/Kamala mengikuti kanal AFYA bila ada: chip
+     "Padma (Non BPJS)" = kanal PADMA, "Kamala (BPJS)" = MOBILE_JKN. */
+  const cocokPayer = g => !S.payer || (g.kanal
+    ? (S.payer === 'Non BPJS' ? g.kanal === 'PADMA' : g.kanal === 'MOBILE_JKN')
+    : g.payer === S.payer);
   return S.groups.map((g, i) => ({ g, i })).filter(({ g }) =>
-    (!S.payer || g.payer === S.payer) && (!spec || g.spec === spec) && (!day || g.days[day]) && (g._lc || g.name.toLowerCase()).includes(q));
+    cocokPayer(g) && (!spec || g.spec === spec) && (!day || g.days[day]) && (g._lc || g.name.toLowerCase()).includes(q));
 }
+/* Label poliklinik kartu: kanal AFYA yang menentukan, bukan payer
+   backend — klinik non-Padma tidak lagi berlabel Padma. */
+const labelPoli_ = g => g.payer === 'BPJS' ? 'Kamala — BPJS'
+  : (g.kanal === 'PADMA' || !g.kanal) ? 'Padma — Non BPJS' : 'Non BPJS';
+const specKlinik_ = g => esc(g.spec) + (g.clinic ? ' · ' + esc(g.clinic) : '');
 function dayListHtml(g) {
   const today = DAYS[(new Date().getDay() + 6) % 7];
   return '<ul class="daylist">' + DAYS.map(d =>
@@ -396,15 +527,15 @@ function docCardHtml(g, i) {
      semua kliniknya) — keterangan tidak lagi hanya di dialog Detail. */
   const badge = window.renderStatusKartu_ && window.AFYA_JADWAL
     ? `<div class="afya-slot">${renderStatusKartu_({ name: g.name, payer: g.payer })}</div>` : '';
-  const kanal = af && window.kanalDokter_ ? kanalDokter_(af) : (g.payer === 'BPJS' ? 'MOBILE_JKN' : null);
-  const isJkn = g.payer === 'BPJS' || kanal === 'MOBILE_JKN';
+  const kanal = g.kanal || (af && window.kanalDokter_ ? kanalDokter_(af) : (g.payer === 'BPJS' ? 'MOBILE_JKN' : null));
+  const isJkn = kanal ? kanal === 'MOBILE_JKN' : g.payer === 'BPJS';
   return `
   <div class="card doc-card">
     <div class="doc"><div class="avatar ${avClass(g.name)}">${esc(initials(g.name))}</div><div class="info">
       <h3><button type="button" class="doc-name-btn" data-doc-open="${i}">${esc(g.name)}</button></h3>
-      <div class="spec">${esc(g.spec)}</div>
+      <div class="spec">${specKlinik_(g)}</div>
       <div class="badges">
-        <span class="badge ${g.payer === 'BPJS' ? 'b-warn' : 'b-padma'}">${g.payer === 'BPJS' ? 'Kamala — BPJS' : 'Padma — Non BPJS'}</span>
+        <span class="badge ${g.payer === 'BPJS' ? 'b-warn' : 'b-padma'}">${labelPoli_(g)}</span>
         ${kanal ? `<span class="badge ${kanal === 'PADMA' ? 'b-ok' : 'b-jkn'}">${kanal === 'PADMA' ? 'Bisa Booking' : 'Mobile JKN'}</span>` : ''}
       </div>
       ${badge}
@@ -440,12 +571,12 @@ function renderPopDocs() {
   const pop = S.groups.map((g, i) => ({ g, i })).filter(({ g }) => g.days[today]).slice(0, 4);
   el.innerHTML = pop.length ? pop.map(({ g, i }) => `
     <div class="card"><div class="doc"><div class="avatar ${avClass(g.name)}">${esc(initials(g.name))}</div><div class="info">
-      <h3>${esc(g.name)}</h3><div class="spec">${esc(g.spec)}</div>
+      <h3>${esc(g.name)}</h3><div class="spec">${specKlinik_(g)}</div>
       <div class="time">Hari ini · ${esc(g.days[today])} WITA</div>
-      <div class="badges"><span class="badge ${g.payer === 'BPJS' ? 'b-warn' : 'b-padma'}">${g.payer === 'BPJS' ? 'Kamala — BPJS' : 'Padma — Bisa Booking'}</span></div>
+      <div class="badges"><span class="badge ${g.payer === 'BPJS' ? 'b-warn' : 'b-padma'}">${g.kanal === 'PADMA' ? 'Padma — Bisa Booking' : labelPoli_(g)}</span></div>
       ${window.renderStatusKartu_ && window.AFYA_JADWAL ? `<div class="afya-slot">${renderStatusKartu_({ name: g.name, payer: g.payer })}</div>` : ''}
     </div></div>
-    <div class="doc-actions">${g.payer === 'BPJS'
+    <div class="doc-actions">${(g.kanal ? g.kanal === 'MOBILE_JKN' : g.payer === 'BPJS')
       ? '<button type="button" class="btn primary" data-jkn="1">Mobile JKN</button>'
       : `<button type="button" class="btn primary" data-book="${i}">Booking</button>`}
       <button type="button" class="btn ghost" data-doc-open="${i}">Detail</button></div></div>`).join('')
@@ -459,7 +590,15 @@ function gi(key) {
   try {
     const bpjs = /~bpjs$/.test(key);
     const name = decodeURIComponent(key.replace(/~bpjs$/, ''));
-    return S.groups.findIndex(g => g.name === name && (g.payer === 'BPJS') === bpjs);
+    let i = S.groups.findIndex(g => g.name === name && (g.payer === 'BPJS') === bpjs);
+    if (i < 0) i = S.groups.findIndex(g => g.name === name);
+    /* Tautan lama memakai ejaan backend; padankan ke nama AFYA
+       lewat pencocokan ternormalisasi/inti nama yang sama. */
+    if (i < 0) {
+      const padanan = cariNamaAfya_(name, [...new Set(S.groups.map(g => g.name))]);
+      if (padanan) i = S.groups.findIndex(g => g.name === padanan);
+    }
+    return i;
   } catch (e) { return -1; }
 }
 let DOC_OPEN = -1;
@@ -467,9 +606,9 @@ function openDoctor(i) {
   const g = S.groups[i]; if (!g) return;
   DOC_OPEN = i;
   $('docTitle').textContent = g.name;
-  $('docSub').textContent = g.spec + ' · ' + (g.payer === 'BPJS' ? 'Kamala (BPJS)' : 'Padma (Non BPJS)');
+  $('docSub').textContent = g.spec + (g.clinic ? ' · ' + g.clinic : '') + ' · ' + labelPoli_(g);
   $('docBody').innerHTML = dayListHtml(g);
-  $('docBookBtn').textContent = g.payer === 'BPJS' ? 'Daftar via Mobile JKN' : 'Booking Dokter Ini';
+  $('docBookBtn').textContent = (g.kanal ? g.kanal === 'MOBILE_JKN' : g.payer === 'BPJS') ? 'Daftar via Mobile JKN' : 'Booking Dokter Ini';
   openSheet('sheetDokter');
   if (window.tampilkanStatusDokter) tampilkanStatusDokter(g.name);
 }
@@ -511,7 +650,7 @@ function openJKN() {
 /* ---------- Booking dokter (format live + integrasi AFYA) ---------- */
 function bookDoctor(i) {
   const g = S.groups[i]; if (!g) return;
-  if (g.payer === 'BPJS') { openJKN(); return; }
+  if (g.kanal ? g.kanal === 'MOBILE_JKN' : g.payer === 'BPJS') { openJKN(); return; }
   BOOK = g;
   $('bkSpec').value = g.spec;
   $('bkDoc').value = g.name;
@@ -537,7 +676,7 @@ function sendBooking(ev) {
   const payload = {
     namaPasien: $('bkName').value.trim(), nik: $('bkNik').value.trim(), tglLahir: $('bkDob').value,
     noHp: $('bkHp').value.trim(), alamat: $('bkAddr').value.trim(), dokter: $('bkDoc').value,
-    spesialisasi: $('bkSpec').value, clinic: af ? (af.clinic || '') : '', tanggalRencana: $('bkDate').value,
+    spesialisasi: $('bkSpec').value, clinic: BOOK.clinic || (af ? (af.clinic || '') : ''), tanggalRencana: $('bkDate').value,
     jamSlot: BOOK.days[DAYS[(d.getDay() + 6) % 7]] || '', penjaminan: $('bkPay').value,
     petugasWa: staff.label, waUrl
   };
@@ -1471,7 +1610,10 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(() => { if (!document.hidden) pollNotif(); }, 120000);
   document.addEventListener('afya-jadwal-ready', () => {
     AFYA_GAGAL = false;
-    renderDoctors(); renderPopDocs(); renderJadwalUpdate();
+    /* Data AFYA tiba: bangun ulang daftar dokter dari AFYA (master
+       nama/klinik/spesialisasi verbatim), bukan lagi dari backend. */
+    buildGroups(); fillSpecs(); renderDoctors(); renderPopDocs(); fillTele(); renderJadwalUpdate();
+    openFromHash();
     nRender();
   });
   document.addEventListener('afya-jadwal-gagal', () => {
