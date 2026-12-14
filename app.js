@@ -413,6 +413,9 @@ function buildGroups() {
     const g = map[k] || (map[k] = {
       name: r.name, spec: r.specialization, clinic: r.clinic || '',
       kanal: kanalRow, payer: '', days: {}, afya: true,
+      /* Dokter hanya-Holiday (tidak praktek, tanpa jadwal Regular):
+         tetap dimunculkan dgn keterangan rentang, tidak bisa dibooking. */
+      holidayOnly: !!r.holidayOnly,
       backendNames: [], photoUrl: '',
       _payerBackend: r.payer || '',
       _lc: (r.name + ' ' + (r.specialization || '') + ' ' + (r.clinic || '')).toLowerCase()
@@ -433,7 +436,9 @@ function buildGroups() {
     if (padanan) (backendKeAfya[padanan] = backendKeAfya[padanan] || []).push(nb);
   });
   S.groups = Object.values(map)
-    .filter(g => Object.keys(g.days).length) /* hanya jadwal aktif */
+    /* Yang tidak dimunculkan hanya yang tidak aktif; dokter tidak
+       praktek (Holiday) tetap tampil agar pasien tahu kapan praktek lagi. */
+    .filter(g => Object.keys(g.days).length || g.holidayOnly)
     .map(g => {
     /* Penjamin mengikuti KANAL: Padma = Non BPJS, Mobile JKN = BPJS.
        payer mentah AFYA/backend tidak dipakai bila kanal ada. */
@@ -876,7 +881,9 @@ function filteredGroups() {
     : g.payer === S.payer);
   const hasilTanggal = S.tanggal ? praktekPada_(S.tanggal) : null;
   return S.groups.map((g, i) => ({ g, i })).filter(({ g, i }) =>
-    Object.keys(g.days).length &&
+    /* Tanpa filter tanggal dokter tidak-praktek tampil; dgn filter
+       tanggal hasilTanggal=0 mengecualikannya (tidak praktek hari itu). */
+    (Object.keys(g.days).length || g.holidayOnly) &&
     !SPEC_SEMBUNYI_.includes(String(g.spec || '').trim().toLowerCase()) &&
     cocokPayer(g) && (!spec || g.spec === spec) &&
     (!hasilTanggal || hasilTanggal[i] > 0) &&
@@ -902,7 +909,9 @@ function docCardHtml(g, i) {
     ? `<div class="afya-slot">${renderStatusKartu_({ name: g.name, clinic: g.clinic || '' }, S.tanggal || undefined)}</div>` : '';
   const jadwal = S.tanggal
     ? `<div class="time">${esc(tglHariIndonesia_(S.tanggal))} · ${esc(jamWita_(jamPada_(g, i, S.tanggal)))}</div>`
-    : dayListHtml(g);
+    : g.holidayOnly
+      ? '<div class="time">Belum ada jadwal praktek reguler.</div>'
+      : dayListHtml(g);
   return `
   <div class="card doc-card">
     <div class="doc"><div class="avatar ${avClass(g.name)}">${esc(initials(g.name))}</div><div class="info">
@@ -915,7 +924,9 @@ function docCardHtml(g, i) {
     </div></div>
     ${jadwal}
     <div class="doc-actions">
-      ${isJkn_(g)
+      ${g.holidayOnly
+        ? '<button type="button" class="btn primary" disabled aria-disabled="true">Tidak Praktek</button>'
+        : isJkn_(g)
         ? `<button type="button" class="btn primary" data-jkn="1">Daftar via Mobile JKN</button>`
         : `<button type="button" class="btn primary" data-book="${i}">Booking</button>`}
       <button type="button" class="btn ghost" data-doc-open="${i}">Detail</button>
@@ -949,7 +960,7 @@ function renderPopDocs() {
   /* Hanya yang praktek hari ini (regular − TIDAK_PRAKTEK persis klinik
      + BERUBAH_SEMENTARA hari ini). */
   const pop = S.groups.map((g, i) => ({ g, i })).filter(({ g, i }) =>
-    Object.keys(g.days).length &&
+    Object.keys(g.days).length && !g.holidayOnly &&
     !SPEC_SEMBUNYI_.includes(String(g.spec || '').trim().toLowerCase()) &&
     (!hasil || hasil[i] > 0)).slice(0, 4);
   el.innerHTML = pop.length ? pop.map(({ g, i }) => `
@@ -1025,8 +1036,12 @@ function openDoctor(i) {
   DOC_OPEN = i;
   $('docTitle').textContent = g.name;
   $('docSub').textContent = g.spec + (g.clinic ? ' · ' + g.clinic : '') + ' · ' + labelPoli_(g);
-  $('docBody').innerHTML = dayListHtml(g);
-  $('docBookBtn').textContent = isJkn_(g) ? 'Daftar via Mobile JKN' : 'Booking Dokter Ini';
+  $('docBody').innerHTML = g.holidayOnly
+    ? '<p class="hint">Belum ada jadwal praktek reguler untuk dokter ini.</p>'
+    : dayListHtml(g);
+  $('docBookBtn').disabled = !!g.holidayOnly;
+  $('docBookBtn').textContent = g.holidayOnly ? 'Tidak Praktek'
+    : isJkn_(g) ? 'Daftar via Mobile JKN' : 'Booking Dokter Ini';
   openSheet('sheetDokter');
   if (window.tampilkanStatusDokter) tampilkanStatusDokter(g.name, g.clinic || '');
 }
@@ -1067,7 +1082,7 @@ function openJKN() {
 
 /* ---------- Booking dokter (format live + integrasi AFYA) ---------- */
 function bookDoctor(i) {
-  const g = S.groups[i]; if (!g) return;
+  const g = S.groups[i]; if (!g || g.holidayOnly) return; /* tidak praktek: tidak bisa dibooking */
   if (isJkn_(g)) { openJKN(); return; }
   BOOK = g;
   $('bkSpec').value = g.spec;

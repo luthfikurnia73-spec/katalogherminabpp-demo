@@ -367,12 +367,19 @@
   }
   window.daftarStatusDokter_ = daftarStatusDokter_;
 
-  /* "Kembali praktek Senin, 21 Desember 2026." dari keterangan bila ada;
-     bila tidak, hari sesudah rentang berakhir. */
+  /* Catatan kartu tidak-praktek dari keterangan, pola pengguna:
+     "Mulai praktek lagi Senin, 21 Desember 2026." atau jujur
+     "Jadwal praktek berikutnya belum tersedia." Tanggal kembali
+     TIDAK PERNAH dikarang dari akhir rentang. */
   function noteKembali_(r) {
-    var m = /kembali praktek\s+([^.]+)\.?/i.exec(String(r.keterangan || ''));
-    if (m) return 'Kembali praktek ' + m[1].trim() + '.';
-    return 'Kembali praktek ' + tglHari_(tambahHari_(r.sampai, 1)) + '.';
+    var ket = String(r.keterangan || '');
+    var m = /mulai praktek lagi\s+([^.]+)\.?/i.exec(ket);
+    if (m) return 'Mulai praktek lagi ' + m[1].trim() + '.';
+    if (/jadwal praktek berikutnya belum tersedia/i.test(ket))
+      return 'Jadwal praktek berikutnya belum tersedia.';
+    var lama = /kembali praktek\s+([^.]+)\.?/i.exec(ket);
+    if (lama) return 'Mulai praktek lagi ' + lama[1].trim() + '.';
+    return '';
   }
   /* "Jam praktek 08.00–12.00, normal 08.00–15.30." dari keterangan;
      fallback keterangan dipersingkat satu baris. */
@@ -413,12 +420,11 @@
   function kelasRentang_(r) {
     return r.status === 'TIDAK_PRAKTEK' ? 'afya-badge-libur' : 'afya-badge-berubah';
   }
-  /* Note satu rentang: berubah = jam; tidak praktek multi-hari = kembali;
-     tidak praktek satu hari mendatang di kartu tanpa note (detail: ada). */
+  /* Note satu rentang: berubah = jam; tidak praktek = mulai praktek
+     lagi / belum tersedia (satu baris, termasuk rentang satu hari). */
   function noteRentang_(r, untukDetail) {
     if (r.status === 'BERUBAH_SEMENTARA') return noteJam_(r);
-    if (r.mulai !== r.sampai || untukDetail) return noteKembali_(r);
-    return '';
+    return noteKembali_(r);
   }
 
   /** Perubahan PERMANEN satu dokter dari data sinkron terakhir. */
@@ -516,9 +522,12 @@
       box.innerHTML = '<div class="afya-note">Jadwal normal — tidak ada libur/perubahan 14 hari ke depan.</div>';
       return;
     }
+    /* Detail memuat kalimat keterangan LENGKAP pola pengguna:
+       "Tidak praktek dari [tgl] s/d [tgl]. Mulai praktek lagi [Hari, tgl]."
+       (atau "... Jadwal praktek berikutnya belum tersedia."). */
     var html = rentang.map(function (r) {
       return '<div>' + badgeStatus_(kelasRentang_(r), judulRentang_(r, hariIni)) +
-        noteStatus_(noteRentang_(r, true)) + '</div>';
+        noteStatus_(r.keterangan || noteRentang_(r, true)) + '</div>';
     }).join('');
     if (permanen.length) {
       var terlihat = {}, unik = [];
