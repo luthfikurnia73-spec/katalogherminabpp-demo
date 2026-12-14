@@ -994,6 +994,11 @@ async function pollNotif() {
   const fresh = NT.filter(n => String(n.id) > first).reverse().slice(-3);
   if (fresh.length) {
     localStorage.setItem(NF, NT[0].id);
+    if (!REDUCED_MOTION()) { const bb = $('bellBtn'), bn = $('bellN');
+      if (bb) { bb.classList.remove('hm-ring'); void bb.offsetWidth; bb.classList.add('hm-ring');
+        setTimeout(() => bb.classList.remove('hm-ring'), 750); }
+      if (bn) { bn.classList.remove('hm-pop'); void bn.offsetWidth; bn.classList.add('hm-pop');
+        setTimeout(() => bn.classList.remove('hm-pop'), 420); } }
     if ('Notification' in window && Notification.permission === 'granted') fresh.forEach(showN);
   }
   if (NT[0] && navigator.serviceWorker && navigator.serviceWorker.controller)
@@ -1269,6 +1274,17 @@ async function loadStats() {
   if (!r.success) { if (/sesi/i.test(r.error || '')) forceLogout(); box.innerHTML = '<p class="hint">' + esc(r.error || 'Gagal memuat') + '</p>'; return; }
   ST = r; drawStats();
 }
+function countUpStats() {
+  if (REDUCED_MOTION() || !window.requestAnimationFrame) return;
+  document.querySelectorAll('#statsBox [data-count]').forEach(el => {
+    const target = +el.dataset.count || 0; if (!target) return;
+    const t0 = performance.now(), dur = 650;
+    const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * e).toLocaleString('id-ID');
+      if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
 function drawStats() {
   if (!ST) return;
   const days = Number(($('stPeriod') || {}).value || 30);
@@ -1278,9 +1294,9 @@ function drawStats() {
   const leads = ST.leads || [];
   $('statsBox').innerHTML = `
     <div class="stats-grid">
-      <div class="stat-box"><b>${totW.toLocaleString('id-ID')}</b><span>Kunjungan (${days || 'semua'} hari)</span></div>
-      <div class="stat-box"><b>${totU.toLocaleString('id-ID')}</b><span>Pengunjung unik</span></div>
-      <div class="stat-box"><b>${leads.length}</b><span>Total lead masuk</span></div>
+      <div class="stat-box"><b data-count="${totW}">${totW.toLocaleString('id-ID')}</b><span>Kunjungan (${days || 'semua'} hari)</span></div>
+      <div class="stat-box"><b data-count="${totU}">${totU.toLocaleString('id-ID')}</b><span>Pengunjung unik</span></div>
+      <div class="stat-box"><b data-count="${leads.length}">${leads.length}</b><span>Total lead masuk</span></div>
       <div class="stat-box"><b>${ST.ratings ? ST.ratings.avg : 0}</b><span>Rating rata-rata (${ST.ratings ? ST.ratings.count : 0} penilaian)</span></div>
     </div>
     <div class="stat-controls">
@@ -1295,6 +1311,7 @@ function drawStats() {
     <h3 style="margin:18px 2px 8px">Lead Terbaru</h3>
     <div class="tbl-wrap"><table class="admin"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Dokter</th><th>Poli</th><th>Petugas</th><th>Rencana</th><th>Sumber</th></tr></thead>
     <tbody>${leads.slice(-50).reverse().map(l => `<tr>${l.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || '<tr><td class="hint" style="padding:12px">Belum ada lead.</td></tr>'}</tbody></table></div>`;
+  countUpStats();
   $('stPeriod').value = String(days);
   $('stPeriod').addEventListener('change', drawStats);
   $('stType').addEventListener('change', drawStats);

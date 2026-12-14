@@ -15,9 +15,10 @@
     <title>Katalog RS Hermina Balikpapan — Demo Tampilan Baru</title>
     <script>try{var TH={terang:'#f4f8f5',gelap:'#222624'};var MG={natal:'terang',minang:'terang',dayak:'terang',jawa:'terang',tahunbaru:'gelap'};var v=localStorage.getItem('hm_theme2');if(v&&MG[v])v=MG[v];if(!TH[v]){var sk=localStorage.getItem('hm_skin'),sm={natal:'terang','tahun-baru':'gelap',minangkabau:'terang',dayak:'terang'};if(sk&&sm[sk])v=sm[sk];else if(localStorage.getItem('hm_theme')==='dark')v='gelap';else if(!localStorage.getItem('hm_theme')&&matchMedia('(prefers-color-scheme: dark)').matches)v='gelap';else v='terang';}try{localStorage.setItem('hm_theme2',v)}catch(e){}document.documentElement.setAttribute('data-theme',v);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=TH[v];}catch(e){document.documentElement.setAttribute('data-theme','terang')}</script>
     <style>
-:root{color-scheme:light;--green:#0a7a4b;--green-deep:#065c38;--green-soft:rgba(10,122,75,.10);--blue:#0066d6;--blue-soft:rgba(0,102,214,.10);--ink:#202b25;--ink-2:#42504a;--ink-3:#5a6a62;--surface:#fbfdfb;--surface-2:#f1f6f2;--stroke:rgba(23,51,38,.10);--stroke-strong:rgba(23,51,38,.18);--card:#fbfdfb;--amber-bg:#fff4d6;--amber-ink:#8a5b00;--red-bg:#ffe3e0;--red-ink:#a1261c;--red:#d92d20;--green-bg:#dcf5e7;--radius:12px;--shadow:0 1px 2px rgba(23,51,38,.05),0 4px 14px rgba(23,51,38,.07);--shadow-lg:0 2px 6px rgba(23,51,38,.10),0 16px 40px rgba(23,51,38,.16);--edge:inset 0 1px 0 rgba(255,255,255,.65);--body-bg:linear-gradient(180deg,#f6faf7,#eef4f0 55%,#e9f1ec);--header-bg:linear-gradient(180deg,#f7faf8,#f1f6f2);--header-shadow:0 6px 18px rgba(23,51,38,.05);--tabbar-shadow:0 -8px 24px rgba(23,51,38,.06);--scroll-thumb:rgba(90,106,98,.45);--select-bg:rgba(10,122,75,.22);--font:"Segoe UI Variable Text","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;/* Skala gerak (tahap 3): tekan 150ms, UI 220ms, panel 300ms, halaman 380ms, sheet 420ms, karusel 550ms.
-           Hanya transform/opacity (+ warna cat) yang dianimasikan;tidak ada width/height/top/margin. */
-        --ease-press:cubic-bezier(.1,.9,.2,1);--ease-out:cubic-bezier(.1,.9,.2,1);--dur-press:.12s;--dur-ui:.18s;--dur-panel:.24s;--dur-page:.3s;--dur-sheet:.32s;--dur-carousel:.45s;--accent:#0a7a4b;--accent-deep:#065c38;--accent-soft:rgba(10,122,75,.10);--btn-bg:linear-gradient(180deg,#0b8050,#097146);--btn-bg-hover:linear-gradient(180deg,#0c8552,#0a7a4b);--btn-bg-active:linear-gradient(180deg,#097146,#065c38);--btn-ink:#fff;--btn-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.18),0 2px 6px rgba(9,113,70,.25);--tabon-ink:#065c38;--tabon-bg:rgba(10,122,75,.12);--tabon-shadow:none;--sheet-bg:#fbfdfb;--tabbar-bg:#f4f8f5;--tabbar-border:rgba(23,51,38,.10);}
+:root{color-scheme:light;--green:#0a7a4b;--green-deep:#065c38;--green-soft:rgba(10,122,75,.10);--blue:#0066d6;--blue-soft:rgba(0,102,214,.10);--ink:#202b25;--ink-2:#42504a;--ink-3:#5a6a62;--surface:#fbfdfb;--surface-2:#f1f6f2;--stroke:rgba(23,51,38,.10);--stroke-strong:rgba(23,51,38,.18);--card:#fbfdfb;--amber-bg:#fff4d6;--amber-ink:#8a5b00;--red-bg:#ffe3e0;--red-ink:#a1261c;--red:#d92d20;--green-bg:#dcf5e7;--radius:12px;--shadow:0 1px 2px rgba(23,51,38,.05),0 4px 14px rgba(23,51,38,.07);--shadow-lg:0 2px 6px rgba(23,51,38,.10),0 16px 40px rgba(23,51,38,.16);--edge:inset 0 1px 0 rgba(255,255,255,.65);--body-bg:linear-gradient(180deg,#f6faf7,#eef4f0 55%,#e9f1ec);--header-bg:linear-gradient(180deg,#f7faf8,#f1f6f2);--header-shadow:0 6px 18px rgba(23,51,38,.05);--tabbar-shadow:0 -8px 24px rgba(23,51,38,.06);--scroll-thumb:rgba(90,106,98,.45);--select-bg:rgba(10,122,75,.22);--font:"Segoe UI Variable Text","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;/* Sistem gerak Fluent (hm-v21): mikro 140-180ms, standar 260-320ms, besar 380-450ms.
+           Easing decelerate Fluent; pill tab overshoot sangat tipis; karusel ease-in-out Fluent.
+           Hanya transform/opacity (+ warna cat) yang dianimasikan; tidak ada width/height/top/margin baru. */
+        --ease-press:cubic-bezier(.1,.9,.2,1);--ease-out:cubic-bezier(.1,.9,.2,1);--ease-pill:cubic-bezier(.22,1.16,.32,1);--ease-io:cubic-bezier(.55,.06,.25,1);--dur-press:.14s;--dur-ui:.18s;--dur-panel:.26s;--dur-page:.32s;--dur-sheet:.38s;--dur-carousel:.48s;--dur-tab:.38s;--accent:#0a7a4b;--accent-deep:#065c38;--accent-soft:rgba(10,122,75,.10);--btn-bg:linear-gradient(180deg,#0b8050,#097146);--btn-bg-hover:linear-gradient(180deg,#0c8552,#0a7a4b);--btn-bg-active:linear-gradient(180deg,#097146,#065c38);--btn-ink:#fff;--btn-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.18),0 2px 6px rgba(9,113,70,.25);--tabon-ink:#065c38;--tabon-bg:rgba(10,122,75,.12);--tabon-shadow:none;--sheet-bg:#fbfdfb;--tabbar-bg:#f4f8f5;--tabbar-border:rgba(23,51,38,.10);}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 
@@ -1112,6 +1113,86 @@ html.hm-switching .sheet.show{transition:transform var(--dur-sheet) var(--ease-o
   nav.tabbar .tab-ind{transition:none!important}
   details.faq::details-content{transition:none!important}
 }
+
+/* ===== hm-v21: kehalusan Fluent (desain terkunci; hanya gerak & efek) ===== */
+/* Antar-halaman: masuk decelerate halus, stagger dari atas (maks 6, 40ms) */
+@keyframes pageIn{from{opacity:0;transform:translateY(12px) scale(.996)}to{opacity:1;transform:none}}
+.page.active{animation-duration:var(--dur-page)}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+.page.hm-enter .greet,.page.hm-enter .sub,.page.hm-enter .searchbar,.page.hm-enter .carousel{animation:cardIn .38s var(--ease-out) both}
+.page.hm-enter .sub{animation-delay:.04s}
+.page.hm-enter .searchbar{animation-delay:.08s}
+.page.hm-enter .carousel{animation-delay:.12s}
+.page.hm-enter .quick button,.page.hm-enter .promo-grid .promo,.page.hm-enter #docList .doc-card,.page.hm-enter #mcuGrid>.card,.page.hm-enter #pkgGrid>.card,.page.hm-enter .pop-grid>.card{animation:cardIn .38s var(--ease-out) both}
+.page.hm-enter .quick button:nth-child(2),.page.hm-enter .promo-grid .promo:nth-child(2),.page.hm-enter #docList .doc-card:nth-child(2),.page.hm-enter #mcuGrid>.card:nth-child(2),.page.hm-enter #pkgGrid>.card:nth-child(2),.page.hm-enter .pop-grid>.card:nth-child(2){animation-delay:.04s}
+.page.hm-enter .quick button:nth-child(3),.page.hm-enter .promo-grid .promo:nth-child(3),.page.hm-enter #docList .doc-card:nth-child(3),.page.hm-enter #mcuGrid>.card:nth-child(3),.page.hm-enter #pkgGrid>.card:nth-child(3),.page.hm-enter .pop-grid>.card:nth-child(3){animation-delay:.08s}
+.page.hm-enter .quick button:nth-child(4),.page.hm-enter .promo-grid .promo:nth-child(4),.page.hm-enter #docList .doc-card:nth-child(4),.page.hm-enter #mcuGrid>.card:nth-child(4),.page.hm-enter #pkgGrid>.card:nth-child(4),.page.hm-enter .pop-grid>.card:nth-child(4){animation-delay:.12s}
+.page.hm-enter #docList .doc-card:nth-child(5),.page.hm-enter #mcuGrid>.card:nth-child(5),.page.hm-enter #pkgGrid>.card:nth-child(5),.page.hm-enter .pop-grid>.card:nth-child(5){animation-delay:.16s}
+.page.hm-enter #docList .doc-card:nth-child(6),.page.hm-enter #mcuGrid>.card:nth-child(6),.page.hm-enter #pkgGrid>.card:nth-child(6),.page.hm-enter .pop-grid>.card:nth-child(6){animation-delay:.2s}
+/* Antar-tab: pill meluncur overshoot sangat tipis, ikon terangkat, nonaktif meredup */
+nav.tabbar .tab-ind{transition:transform var(--dur-tab) var(--ease-pill),opacity var(--dur-ui) var(--ease-out)}
+nav.tabbar button svg{opacity:.72;transition:transform var(--dur-panel) var(--ease-out),opacity var(--dur-ui) var(--ease-out)}
+nav.tabbar button.on svg{opacity:1;transform:translateY(-1.5px) scale(1.08)}
+nav.tabbar button:active svg{transform:scale(.92)}
+/* Mikro-interaksi: tombol, chip, ubin, kartu */
+.btn{transition:transform var(--dur-press) var(--ease-press),opacity var(--dur-press),box-shadow var(--dur-ui) var(--ease-out),background var(--dur-ui) var(--ease-out)}
+.btn:active{transform:scale(.975)}
+.btn.primary:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.18),0 1px 3px rgba(9,113,70,.22)}
+.chip:active{transform:scale(.96)}
+.chip.on{transform:scale(1.02)}
+.quick .ic{transition:transform var(--dur-panel) var(--ease-out)}
+.quick button:active .ic{transform:scale(.92)}
+.card,.panel-card{transition:transform var(--dur-panel) var(--ease-out),box-shadow var(--dur-panel) var(--ease-out)}
+@media(hover:hover) and (pointer:fine){
+  .quick button:hover .ic{transform:translateY(-2px) scale(1.05)}
+  .card:hover,.panel-card:hover{transform:translateY(-2px)}
+  .btn.primary:hover{transform:translateY(-1px)}
+  .btn.primary:active{transform:scale(.975)}
+}
+/* Lonceng berayun sekali + lencana memantul saat pemberitahuan baru */
+@keyframes bellRing{0%{transform:rotate(0)}18%{transform:rotate(14deg)}36%{transform:rotate(-11deg)}54%{transform:rotate(7deg)}72%{transform:rotate(-4deg)}100%{transform:rotate(0)}}
+#bellBtn.hm-ring svg{transform-origin:50% 12%;animation:bellRing .7s var(--ease-out)}
+@keyframes badgePop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.bell-n.hm-pop{animation:badgePop .38s var(--ease-pill)}
+/* Bintang rating membesar berurutan */
+.stars button{transition:transform var(--dur-press) var(--ease-press),background var(--dur-ui) var(--ease-out),color var(--dur-ui) var(--ease-out)}
+.stars button svg{transition:transform var(--dur-panel) var(--ease-pill)}
+.stars button.on svg{transform:scale(1.14)}
+.stars button:nth-child(2) svg{transition-delay:.03s}
+.stars button:nth-child(3) svg{transition-delay:.06s}
+.stars button:nth-child(4) svg{transition-delay:.09s}
+.stars button:nth-child(5) svg{transition-delay:.12s}
+/* Toast meluncur masuk halus, keluar lebih cepat */
+.toast{transform:translate(-50%,16px) scale(.97);transition:opacity var(--dur-panel) var(--ease-out),transform var(--dur-panel) var(--ease-pill)}
+.toast.show{transform:translate(-50%,0) scale(1)}
+/* Sheet/scrim fisika Fluent */
+.sheet{transform:translate(-50%,56px) scale(.98)}
+.sheet.show{transform:translate(-50%,0) scale(1)}
+/* Karusel ease-in-out Fluent; titik aktif memanjang via skala (bukan lebar) */
+.carousel-track{transition:transform var(--dur-carousel) var(--ease-io)}
+.car-dots span{transition:transform var(--dur-panel) var(--ease-out),background var(--dur-panel) var(--ease-out)}
+.car-dots span.on{width:7px;transform:scaleX(2.6)}
+/* Kilau sheen sekali: bilah SPGDT saat tampil + tombol utama saat sheet dibuka */
+.spgdt{position:relative;overflow:hidden}
+.spgdt::after,.btn.primary::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;background:linear-gradient(105deg,transparent,rgba(255,255,255,.28),transparent);transform:translateX(-160%) skewX(-18deg)}
+.spgdt::after{animation:sheen 1.15s var(--ease-out) .55s 1 both}
+.btn.primary{position:relative;overflow:hidden}
+.sheet.show .btn.primary::after{animation:sheen .9s var(--ease-out) .18s 1 both}
+@keyframes sheen{to{transform:translateX(320%) skewX(-18deg)}}
+/* Skeleton loading berdenyut halus (opacity saja) */
+.skel-card{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--stroke);border-radius:12px;padding:16px;box-shadow:var(--shadow),var(--edge)}
+.skel-av{width:48px;height:48px;border-radius:50%;flex:none;background:var(--surface-2)}
+.skel-lines{flex:1;display:flex;flex-direction:column;gap:8px}
+.skel-lines i{display:block;height:12px;border-radius:6px;background:var(--surface-2)}
+.skel-card{animation:skelPulse 1.5s ease-in-out infinite}
+@keyframes skelPulse{0%,100%{opacity:.55}50%{opacity:1}}
+/* Ganti tema selaras skala gerak */
+::view-transition-old(root),::view-transition-new(root){animation-duration:var(--dur-page);animation-timing-function:var(--ease-out)}
+@media (prefers-reduced-motion: reduce){
+  .page.hm-enter .greet,.page.hm-enter .sub,.page.hm-enter .searchbar,.page.hm-enter .carousel{animation:none!important}
+  .spgdt::after,.sheet.show .btn.primary::after,#bellBtn.hm-ring svg,.bell-n.hm-pop,.skel-card{animation:none!important}
+  .car-dots span.on{transform:none;width:20px}
+}
 </style>
   </head>
   <body>
@@ -1262,7 +1343,7 @@ html.hm-switching .sheet.show{transition:transform var(--dur-sheet) var(--ease-o
 
         <section>
           <h2 class="sec">Dokter Populer <a href="#/jadwal" data-go="jadwal">Semua jadwal</a></h2>
-          <div class="pop-grid" id="popDocs"><p class="hint">Memuat dokter…</p></div>
+          <div class="pop-grid" id="popDocs"><div class="skel-card" role="status" aria-label="Memuat dokter"><span class="skel-av"></span><span class="skel-lines"><i style="width:62%"></i><i style="width:42%"></i><i style="width:78%"></i></span></div><div class="skel-card" role="status" aria-label="Memuat dokter"><span class="skel-av"></span><span class="skel-lines"><i style="width:62%"></i><i style="width:42%"></i><i style="width:78%"></i></span></div></div>
         </section>
 
         <!-- Rating -->
@@ -1352,7 +1433,7 @@ html.hm-switching .sheet.show{transition:transform var(--dur-sheet) var(--ease-o
 
         <p class="count-line" aria-live="polite"><b id="doctorCount">Memuat dokter…</b></p>
 
-        <div id="docList"><p class="hint">Memuat jadwal dokter…</p></div>
+        <div id="docList"><div class="skel-card" role="status" aria-label="Memuat jadwal dokter"><span class="skel-av"></span><span class="skel-lines"><i style="width:62%"></i><i style="width:42%"></i><i style="width:78%"></i></span></div><div class="skel-card" role="status" aria-label="Memuat jadwal dokter"><span class="skel-av"></span><span class="skel-lines"><i style="width:62%"></i><i style="width:42%"></i><i style="width:78%"></i></span></div><div class="skel-card" role="status" aria-label="Memuat jadwal dokter"><span class="skel-av"></span><span class="skel-lines"><i style="width:62%"></i><i style="width:42%"></i><i style="width:78%"></i></span></div></div>
         <button type="button" class="btn ghost" id="doctorMore" style="width:100%;margin-top:6px">Tampilkan Lebih Banyak</button>
         <footer class="foot foot-mini">© <span>2026</span> RS Hermina Balikpapan.<span class="dev-by">Developed by <b>Luthfi Kurnia, S.KM</b></span></footer>
       </main>
@@ -1369,7 +1450,7 @@ html.hm-switching .sheet.show{transition:transform var(--dur-sheet) var(--ease-o
             <input type="search" id="mcuSearch" placeholder="Cari paket MCU…" aria-label="Cari paket MCU" />
           </div>
           <div class="chips" id="mcuChips" role="group" aria-label="Kategori MCU"></div>
-          <div id="mcuGrid"><p class="hint">Memuat paket MCU…</p></div>
+          <div id="mcuGrid"><div class="skel-card" role="status" aria-label="Memuat paket MCU"><span class="skel-av"></span><span class="skel-lines"><i style="width:62%"></i><i style="width:42%"></i><i style="width:78%"></i></span></div><div class="skel-card" role="status" aria-label="Memuat paket MCU"><span class="skel-av"></span><span class="skel-lines"><i style="width:62%"></i><i style="width:42%"></i><i style="width:78%"></i></span></div></div>
           <p class="empty-note" id="mcuEmpty" aria-live="polite">Tidak ada paket MCU yang cocok. Coba kata kunci atau kategori lain.</p>
           <p class="hint" id="mcuNote"></p>
         </section>
@@ -1381,7 +1462,7 @@ html.hm-switching .sheet.show{transition:transform var(--dur-sheet) var(--ease-o
             <input type="search" id="pkgSearch" placeholder="Cari paket layanan…" aria-label="Cari paket layanan" />
           </div>
           <div class="chips" id="pkgChips" role="group" aria-label="Kategori layanan"></div>
-          <div id="pkgGrid"><p class="hint">Memuat paket layanan…</p></div>
+          <div id="pkgGrid"><div class="skel-card" role="status" aria-label="Memuat paket layanan"><span class="skel-av"></span><span class="skel-lines"><i style="width:62%"></i><i style="width:42%"></i><i style="width:78%"></i></span></div><div class="skel-card" role="status" aria-label="Memuat paket layanan"><span class="skel-av"></span><span class="skel-lines"><i style="width:62%"></i><i style="width:42%"></i><i style="width:78%"></i></span></div></div>
           <p class="empty-note" id="pkgEmpty" aria-live="polite">Tidak ada paket layanan yang cocok. Coba kata kunci atau kategori lain.</p>
         </section>
 
