@@ -14,7 +14,7 @@
     <script defer src="app.js"></script>
     <script defer src="jadwal-afya.js"></script>
     <title>Katalog RS Hermina Balikpapan</title>
-    <script>try{var TH={terang:'#f4f8f5',gelap:'#000000'};var MG={natal:'terang',minang:'terang',dayak:'terang',jawa:'terang',tahunbaru:'gelap'};var v=localStorage.getItem('hm_theme2');if(v&&MG[v])v=MG[v];if(!TH[v]){var sk=localStorage.getItem('hm_skin'),sm={natal:'terang','tahun-baru':'gelap',minangkabau:'terang',dayak:'terang'};if(sk&&sm[sk])v=sm[sk];else if(localStorage.getItem('hm_theme')==='dark')v='gelap';else if(!localStorage.getItem('hm_theme')&&matchMedia('(prefers-color-scheme: dark)').matches)v='gelap';else v='terang';}try{localStorage.setItem('hm_theme2',v)}catch(e){}document.documentElement.setAttribute('data-theme',v);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=TH[v];}catch(e){document.documentElement.setAttribute('data-theme','terang')}</script>
+    <script>try{var TH={terang:'#f4f8f5',gelap:'#000000',natal:'#0d4d2e',tahunbaru:'#1b1035'};var MG={minang:'terang',dayak:'terang',jawa:'terang'};var v=localStorage.getItem('hm_theme2');if(v&&MG[v])v=MG[v];if(!TH[v]){var sk=localStorage.getItem('hm_skin'),sm={natal:'natal','tahun-baru':'tahunbaru',minangkabau:'terang',dayak:'terang'};if(sk&&sm[sk])v=sm[sk];else if(localStorage.getItem('hm_theme')==='dark')v='gelap';else if(!localStorage.getItem('hm_theme')&&matchMedia('(prefers-color-scheme: dark)').matches)v='gelap';else v='terang';}try{localStorage.setItem('hm_theme2',v)}catch(e){}document.documentElement.setAttribute('data-theme',v);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=TH[v];}catch(e){document.documentElement.setAttribute('data-theme','terang')}</script>
     <style>
 :root{color-scheme:light;--green:#0a7a4b;--green-deep:#065c38;--green-soft:rgba(10,122,75,.10);--blue:#0066d6;--blue-soft:rgba(0,102,214,.10);--ink:#202b25;--ink-2:#42504a;--ink-3:#5a6a62;--surface:#fbfdfb;--surface-2:#f1f6f2;--stroke:rgba(23,51,38,.10);--stroke-strong:rgba(23,51,38,.18);--card:#fbfdfb;--amber-bg:#fff4d6;--amber-ink:#8a5b00;--red-bg:#ffe3e0;--red-ink:#a1261c;--red:#d92d20;--green-bg:#dcf5e7;--radius:12px;--shadow:0 1px 2px rgba(23,51,38,.05),0 4px 14px rgba(23,51,38,.07);--shadow-lg:0 2px 6px rgba(23,51,38,.10),0 16px 40px rgba(23,51,38,.16);--edge:inset 0 1px 0 rgba(255,255,255,.65);--body-bg:linear-gradient(180deg,#f6faf7,#eef4f0 55%,#e9f1ec);--header-bg:linear-gradient(180deg,#f7faf8,#f1f6f2);--header-shadow:0 6px 18px rgba(23,51,38,.05);--tabbar-shadow:0 -8px 24px rgba(23,51,38,.06);--scroll-thumb:rgba(90,106,98,.45);--select-bg:rgba(10,122,75,.22);--font:"Segoe UI Variable Text","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;/* Sistem gerak Fluent (hm-v21): mikro 140-180ms, standar 260-320ms, besar 380-450ms.
            Easing decelerate Fluent; pill tab overshoot sangat tipis; karusel ease-in-out Fluent.
@@ -576,13 +576,13 @@ table.admin td .acts button{cursor:pointer}
 
 /* Tema gelap (mengikuti fitur live: hm_theme + kelas dark) */
 
-html[data-theme='gelap']{color-scheme:dark;--green:#3cb97f;--green-deep:#6fd3a3;--green-soft:rgba(60,185,127,.16);--blue:#5ea9f5;--blue-soft:rgba(94,169,245,.16);--ink:#ecefec;--ink-2:#c9d1cb;--ink-3:#a8b3ab;--surface:#2b2f2c;--surface-2:#323734;--stroke:rgba(236,244,238,.10);--stroke-strong:rgba(236,244,238,.20);--card:#2b2f2c;--amber-bg:rgba(245,179,1,.18);--amber-ink:#ffd97a;--red-bg:rgba(217,45,32,.2);--red-ink:#ff9d94;--green-bg:rgba(60,185,127,.2);--shadow:0 1px 2px rgba(0,0,0,.30),0 4px 14px rgba(0,0,0,.32);--shadow-lg:0 2px 6px rgba(0,0,0,.40),0 16px 40px rgba(0,0,0,.50);--edge:inset 0 1px 0 rgba(255,255,255,.07);--body-bg:linear-gradient(180deg,#232726,#1e2120 55%,#1c1f1e);--header-bg:linear-gradient(180deg,#262a28,#222624);--header-shadow:0 6px 18px rgba(0,0,0,.28);--tabbar-shadow:0 -8px 24px rgba(0,0,0,.32);--scroll-thumb:rgba(168,179,171,.40);--select-bg:rgba(60,185,127,.35);--accent:#3cb97f;--accent-deep:#6fd3a3;--accent-soft:rgba(60,185,127,.16);--btn-bg:linear-gradient(180deg,#0b8050,#096b41);--btn-bg-hover:linear-gradient(180deg,#0c8552,#0a7448);--btn-bg-active:linear-gradient(180deg,#096b41,#065c38);--btn-ink:#fff;--btn-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.35);--tabon-ink:#6fd3a3;--tabon-bg:rgba(60,185,127,.16);--tabon-shadow:none;--sheet-bg:#2b2f2c;--tabbar-bg:#222624;--tabbar-border:rgba(236,244,238,.10)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']){color-scheme:dark;--green:#3cb97f;--green-deep:#6fd3a3;--green-soft:rgba(60,185,127,.16);--blue:#5ea9f5;--blue-soft:rgba(94,169,245,.16);--ink:#ecefec;--ink-2:#c9d1cb;--ink-3:#a8b3ab;--surface:#2b2f2c;--surface-2:#323734;--stroke:rgba(236,244,238,.10);--stroke-strong:rgba(236,244,238,.20);--card:#2b2f2c;--amber-bg:rgba(245,179,1,.18);--amber-ink:#ffd97a;--red-bg:rgba(217,45,32,.2);--red-ink:#ff9d94;--green-bg:rgba(60,185,127,.2);--shadow:0 1px 2px rgba(0,0,0,.30),0 4px 14px rgba(0,0,0,.32);--shadow-lg:0 2px 6px rgba(0,0,0,.40),0 16px 40px rgba(0,0,0,.50);--edge:inset 0 1px 0 rgba(255,255,255,.07);--body-bg:linear-gradient(180deg,#232726,#1e2120 55%,#1c1f1e);--header-bg:linear-gradient(180deg,#262a28,#222624);--header-shadow:0 6px 18px rgba(0,0,0,.28);--tabbar-shadow:0 -8px 24px rgba(0,0,0,.32);--scroll-thumb:rgba(168,179,171,.40);--select-bg:rgba(60,185,127,.35);--accent:#3cb97f;--accent-deep:#6fd3a3;--accent-soft:rgba(60,185,127,.16);--btn-bg:linear-gradient(180deg,#0b8050,#096b41);--btn-bg-hover:linear-gradient(180deg,#0c8552,#0a7448);--btn-bg-active:linear-gradient(180deg,#096b41,#065c38);--btn-ink:#fff;--btn-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.35);--tabon-ink:#6fd3a3;--tabon-bg:rgba(60,185,127,.16);--tabon-shadow:none;--sheet-bg:#2b2f2c;--tabbar-bg:#222624;--tabbar-border:rgba(236,244,238,.10)}
 
-html[data-theme='gelap'] body{background:var(--body-bg)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) body{background:var(--body-bg)}
 
-html[data-theme='gelap'] input,html[data-theme='gelap'] select,html[data-theme='gelap'] textarea{background:rgba(255,255,255,.06);color:var(--ink);border-color:rgba(255,255,255,.14)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) input,html:is([data-theme='gelap'],[data-theme='tahunbaru']) select,html:is([data-theme='gelap'],[data-theme='tahunbaru']) textarea{background:rgba(255,255,255,.06);color:var(--ink);border-color:rgba(255,255,255,.14)}
 
-html[data-theme='gelap'] .leaflet-tile{filter:invert(.92) hue-rotate(180deg) brightness(.9) contrast(.9)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .leaflet-tile{filter:invert(.92) hue-rotate(180deg) brightness(.9) contrast(.9)}
 
 /* ================= DESKTOP MANDIRI (>=1024px) ================= */
 
@@ -731,45 +731,45 @@ input::placeholder,textarea::placeholder{color:var(--ink-3);opacity:1}
 
 /* Mode gelap: permukaan yang sebelumnya dipaksa terang */
 
-html[data-theme='gelap'] header.topbar{border-color:rgba(255,255,255,.14)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) header.topbar{border-color:rgba(255,255,255,.14)}
 
-html[data-theme='gelap'] .card,html[data-theme='gelap'] .panel-card,html[data-theme='gelap'] details.faq{border-color:rgba(255,255,255,.12)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .card,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .panel-card,html:is([data-theme='gelap'],[data-theme='tahunbaru']) details.faq{border-color:rgba(255,255,255,.12)}
 
-html[data-theme='gelap'] .icon-btn{background:rgba(255,255,255,.08);color:var(--ink);border-color:rgba(255,255,255,.14)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .icon-btn{background:rgba(255,255,255,.08);color:var(--ink);border-color:rgba(255,255,255,.14)}
 
-html[data-theme='gelap'] .util button,html[data-theme='gelap'] .util a{border-color:rgba(255,255,255,.14)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .util button,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .util a{border-color:rgba(255,255,255,.14)}
 
-html[data-theme='gelap'] .util .emg{background:rgba(217,45,32,.22);color:#ff9d94}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .util .emg{background:rgba(217,45,32,.22);color:#ff9d94}
 
-html[data-theme='gelap'] .quick button{border-color:rgba(255,255,255,.12)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .quick button{border-color:rgba(255,255,255,.12)}
 
-html[data-theme='gelap'] .staff-opt{background:rgba(255,255,255,.06)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .staff-opt{background:rgba(255,255,255,.06)}
 
-html[data-theme='gelap'] .notif-panel{border-color:rgba(255,255,255,.14)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .notif-panel{border-color:rgba(255,255,255,.14)}
 
-html[data-theme='gelap'] .sheet .grab{background:rgba(255,255,255,.25)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .sheet .grab{background:rgba(255,255,255,.25)}
 
-html[data-theme='gelap'] .btn.ghost{background:rgba(255,255,255,.07)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .btn.ghost{background:rgba(255,255,255,.07)}
 
-html[data-theme='gelap'] .stars button{background:rgba(255,255,255,.07)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .stars button{background:rgba(255,255,255,.07)}
 
-html[data-theme='gelap'] .stars button.on{background:rgba(245,166,35,.18)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .stars button.on{background:rgba(245,166,35,.18)}
 
-html[data-theme='gelap'] .masked{background:linear-gradient(160deg,#122a1e,#101f2b)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .masked{background:linear-gradient(160deg,#122a1e,#101f2b)}
 
-html[data-theme='gelap'] .masked .row{border-bottom-color:rgba(255,255,255,.12)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .masked .row{border-bottom-color:rgba(255,255,255,.12)}
 
-html[data-theme='gelap'] table.admin{background:#101c14;color:var(--ink-2)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) table.admin{background:#101c14;color:var(--ink-2)}
 
-html[data-theme='gelap'] table.admin th{background:rgba(60,185,127,.13);color:#8fe0b8}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) table.admin th{background:rgba(60,185,127,.13);color:#8fe0b8}
 
-html[data-theme='gelap'] table.admin td{border-top-color:rgba(255,255,255,.08)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) table.admin td{border-top-color:rgba(255,255,255,.08)}
 
-html[data-theme='gelap'] table.admin .acts button{background:rgba(255,255,255,.08);color:var(--ink)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) table.admin .acts button{background:rgba(255,255,255,.08);color:var(--ink)}
 
 /* Mode gelap: isian hijau untuk teks putih tidak memakai hijau terang variabel */
 
-html[data-theme='gelap'] .chip.on,html[data-theme='gelap'] .b-padma{background:#0a7a4b;color:#fff}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .chip.on,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .b-padma{background:#0a7a4b;color:#fff}
 
 /* ================= PERBAIKAN 3 (Des 2026): petugas, footer ================= */
 
@@ -859,7 +859,7 @@ footer.foot-mini{grid-column:1/-1;width:100%;text-align:center}
 
 .skin-opt.on .skin-check{opacity:1}
 
-html[data-theme='gelap'] .skin-opt{background:rgba(255,255,255,.05)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .skin-opt{background:rgba(255,255,255,.05)}
 
 /* ---------- Garis aksen tepi bawah header per tema ---------- */
 
@@ -936,7 +936,7 @@ a:active{opacity:.75}
 @media(min-width:1024px){header.topbar{margin:0 -34px;padding-left:34px;padding-right:34px}}
 nav.tabbar button.on::before{content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);width:24px;height:3px;border-radius:99px;background:var(--accent)}
 .searchbar:focus-within{box-shadow:inset 0 -2px 0 var(--accent)}
-html[data-theme='gelap'] .badge.b-jkn{color:#7db8ff}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .badge.b-jkn{color:#7db8ff}
 .btn.primary:hover{background:var(--btn-bg-hover)}
 .btn.primary:active{background:var(--btn-bg-active)}
 .btn.blue:hover{background:#0f6cbd}
@@ -967,13 +967,13 @@ html{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
 /* ===== hm-v20: desain TERKUNCI — perbaikan bug visual kecil + sedikit efek + transisi =====
    Standar perangkat HP RAM 2GB. Identitas Fluent hm-v19 tidak diubah. */
 :root{--bar-acrylic:rgba(244,248,245,.92)}
-html[data-theme='gelap']{--bar-acrylic:rgba(34,38,36,.92)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']){--bar-acrylic:rgba(34,38,36,.92)}
 button,a,summary{touch-action:manipulation}
 /* BUG kolom pencarian: bayangan inset ganda + aturan fokus bertumpuk membuat tepi
    tidak smooth; di gelap input ikut latar generik membentuk kotak di dalam bilah.
    Kini permukaan datar menyatu, fokus = garis aksen + cincin lembut mengikuti radius. */
 .searchbar{box-shadow:none;transition:border-color var(--dur-ui) var(--ease-out),box-shadow var(--dur-ui) var(--ease-out)}
-.searchbar input,html[data-theme='gelap'] .searchbar input{background:transparent;border:none;box-shadow:none}
+.searchbar input,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .searchbar input{background:transparent;border:none;box-shadow:none}
 .searchbar:hover{border-color:var(--accent)}
 .searchbar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .searchbar input::-webkit-search-cancel-button{cursor:pointer;opacity:.55}
@@ -983,12 +983,12 @@ button,a,summary{touch-action:manipulation}
 /* BUG garis ganda pemberitahuan (border-bottom lama + border-top baru bertumpuk) */
 .notif-item{border-bottom:none}
 /* Sisa permukaan tema lama yang tidak selaras Fluent gelap */
-html[data-theme='gelap'] .masked{background:var(--surface-2)}
-html[data-theme='gelap'] table.admin{background:var(--surface)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .masked{background:var(--surface-2)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) table.admin{background:var(--surface)}
 .staff-opt{background:var(--surface-2)}
 .wa-card .staff-opt{background:rgba(6,32,20,.62)}
-html[data-theme='gelap'] .staff-opt{background:rgba(255,255,255,.06)}
-.wa-card .staff-opt,html[data-theme='gelap'] .wa-card .staff-opt{background:rgba(6,32,20,.62)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .staff-opt{background:rgba(255,255,255,.06)}
+.wa-card .staff-opt,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .wa-card .staff-opt{background:rgba(6,32,20,.62)}
 /* Cincin lencana bel mengikuti warna bilah (bukan putih pekat di gelap) */
 .bell-n{border-color:var(--tabbar-bg)}
 /* Header HP: tinggi tombol tema = tombol ikon (42 vs 40 sebelumnya tidak sejajar) */
@@ -997,7 +997,7 @@ html[data-theme='gelap'] .staff-opt{background:rgba(255,255,255,.06)}
 .chips,.admin-tabs{padding-top:6px}
 .doc-card .daylist li,#sheetDokter .daylist li{border-radius:8px}
 .toast{border:1px solid transparent}
-html[data-theme='gelap'] .toast{border-color:rgba(255,255,255,.14)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .toast{border-color:rgba(255,255,255,.14)}
 .sheet{max-height:88dvh}
 @media(min-width:1024px){.sheet{max-height:92dvh}}
 /* Transisi kecil yang sebelumnya lompat */
@@ -1056,7 +1056,7 @@ html.hm-switching .sheet.show{transition:transform var(--dur-sheet) var(--ease-o
 @media(hover:hover) and (pointer:fine){
   .quick button:hover{transform:translateY(-2px)}
   .card:hover,.panel-card:hover{box-shadow:0 2px 4px rgba(23,51,38,.06),0 10px 24px rgba(23,51,38,.10),var(--edge)}
-  html[data-theme='gelap'] .card:hover,html[data-theme='gelap'] .panel-card:hover{box-shadow:0 2px 4px rgba(0,0,0,.34),0 10px 24px rgba(0,0,0,.40),var(--edge)}
+  html:is([data-theme='gelap'],[data-theme='tahunbaru']) .card:hover,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .panel-card:hover{box-shadow:0 2px 4px rgba(0,0,0,.34),0 10px 24px rgba(0,0,0,.40),var(--edge)}
   .searchbar:hover{box-shadow:0 2px 10px rgba(23,51,38,.06)}
   .searchbar:focus-within{box-shadow:0 0 0 3px var(--accent-soft)}
 }
@@ -1153,7 +1153,7 @@ nav.tabbar button:active svg{transform:scale(.92)}
   --badge-libur-bg:#fde8e8;--badge-libur-ink:#9b1c1c;--badge-berubah-bg:#fef3c7;--badge-berubah-ink:#92400e;
   --badge-permanen-bg:#dbeafe;--badge-permanen-ink:#1e40af;--badge-praktek-bg:#def7ec;--badge-praktek-ink:#03543f;
   --badge-jkn-bg:#e0e7ff;--badge-jkn-ink:#3730a3}
-html[data-theme='gelap']{--green:#4cc98d;--green-deep:#7fe3b8;--green-soft:rgba(76,201,141,.14);
+html:is([data-theme='gelap'],[data-theme='tahunbaru']){--green:#4cc98d;--green-deep:#7fe3b8;--green-soft:rgba(76,201,141,.14);
   --blue:#7db8ff;--blue-soft:rgba(125,184,255,.14);--ink:#e8ece9;--ink-2:#c3ccc6;--ink-3:#9fb0a5;
   --surface:#121614;--surface-2:#1a1f1c;--card:#121614;--stroke:rgba(232,236,233,.10);--stroke-strong:rgba(232,236,233,.20);
   --amber-bg:#3a2c10;--amber-ink:#ffd97a;--red-bg:#3a1719;--red-ink:#ffb4ab;--red:#ff6b5e;--green-bg:#0e2e22;
@@ -1168,7 +1168,7 @@ html[data-theme='gelap']{--green:#4cc98d;--green-deep:#7fe3b8;--green-soft:rgba(
   --badge-libur-bg:#3a1719;--badge-libur-ink:#ffb4ab;--badge-berubah-bg:#3a2c10;--badge-berubah-ink:#ffd97a;
   --badge-permanen-bg:#16283f;--badge-permanen-ink:#a8c8ff;--badge-praktek-bg:#0e2e22;--badge-praktek-ink:#7fe3b8;
   --badge-jkn-bg:#232347;--badge-jkn-ink:#c3c8ff}
-html[data-theme='gelap'] body{background:#000000}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) body{background:#000000}
 
 /* --- Anti teks keluar shape --- */
 html,body{overflow-x:clip}
@@ -1221,7 +1221,7 @@ nav.tabbar{background:var(--tabbar-bg)}
 @media(hover:hover) and (pointer:fine){
   .card:hover,.panel-card:hover{transform:translateY(-2px);
     box-shadow:0 2px 4px rgba(23,51,38,.07),0 14px 30px rgba(23,51,38,.13),var(--edge),var(--edge-b)}
-  html[data-theme='gelap'] .card:hover,html[data-theme='gelap'] .panel-card:hover{
+  html:is([data-theme='gelap'],[data-theme='tahunbaru']) .card:hover,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .panel-card:hover{
     box-shadow:0 2px 4px rgba(0,0,0,.55),0 14px 30px rgba(0,0,0,.60),var(--edge),var(--edge-b)}
 }
 @media (prefers-reduced-motion:reduce){.card:hover,.panel-card:hover,.quick button:hover{transform:none}}
@@ -1267,15 +1267,15 @@ nav.tabbar button{flex:1 1 0;min-width:0;white-space:normal;line-height:1.25;tex
 .searchbar input{height:50px}
 .updated-line{border-radius:12px;padding:10px 14px;margin-top:var(--sp-4)}
 .updated-line span{min-width:0;overflow-wrap:anywhere}
-html[data-theme='gelap'] .field input,html[data-theme='gelap'] .field select,html[data-theme='gelap'] .field textarea{
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .field input,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .field select,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .field textarea{
   background:#0c0f0e;border-color:rgba(232,236,233,.16)}
-html[data-theme='gelap'] .searchbar{background:#121614}
-html[data-theme='gelap'] .searchbar input{background:transparent}
-html[data-theme='gelap'] .btn.ghost{background:#161a18;border-color:var(--stroke-strong);color:var(--ink)}
-html[data-theme='gelap'] .icon-btn,html[data-theme='gelap'] .skin-btn{background:#121614}
-html[data-theme='gelap'] .util .emg{background:#3a1719;color:#ffb4ab}
-html[data-theme='gelap'] .chip{background:#121614}
-html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .searchbar{background:#121614}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .searchbar input{background:transparent}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .btn.ghost{background:#161a18;border-color:var(--stroke-strong);color:var(--ink)}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .icon-btn,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .skin-btn{background:#121614}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .util .emg{background:#3a1719;color:#ffb4ab}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .chip{background:#121614}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .chip.on{background:#0a7a4b;color:#ffffff}
 
 /* --- Badge status AFYA + label kanal (dipakai jadwal-afya.js, tanpa inline) --- */
 .badges,.afya-slot{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -1350,7 +1350,7 @@ html[data-theme='gelap'] .chip.on{background:#0a7a4b;color:#ffffff}
   --shadow:0 2px 5px rgba(0,75,45,.07),0 12px 28px rgba(0,75,45,.11);
   --shadow-lg:0 4px 10px rgba(0,75,45,.10),0 24px 52px rgba(0,75,45,.18);
   --bar-acrylic:rgba(248,255,249,.78);--sheet-glass:rgba(250,255,251,.86)}
-html[data-theme='gelap']{--green:#35e39a;--green-deep:#8ff5c3;--green-soft:rgba(53,227,154,.16);
+html:is([data-theme='gelap'],[data-theme='tahunbaru']){--green:#35e39a;--green-deep:#8ff5c3;--green-soft:rgba(53,227,154,.16);
   --blue:#69b7ff;--blue-soft:rgba(105,183,255,.16);--yellow:#ffe45c;--yellow-soft:rgba(255,228,92,.16);
   --ink:#f2f7f3;--ink-2:#d2ded6;--ink-3:#a9bcb0;--surface:#0c1210;--surface-2:#141d18;--card:#0c1210;
   --stroke:rgba(143,245,195,.16);--stroke-strong:rgba(143,245,195,.30);
@@ -1359,7 +1359,7 @@ html[data-theme='gelap']{--green:#35e39a;--green-deep:#8ff5c3;--green-soft:rgba(
   --shadow-lg:0 5px 12px rgba(0,0,0,.66),0 28px 58px rgba(0,0,0,.72);
   --bar-acrylic:rgba(3,8,6,.76);--sheet-glass:rgba(10,17,14,.86);--sheet-bg:#0a100d;--tabbar-bg:#020504;
   --accent:#35e39a;--accent-deep:#8ff5c3;--accent-soft:rgba(53,227,154,.16);--tabon-ink:#8ff5c3;--tabon-bg:rgba(53,227,154,.18)}
-html[data-theme='gelap'] body{background:radial-gradient(760px 460px at 0% -10%,rgba(0,180,105,.20),transparent 58%),radial-gradient(680px 420px at 110% 0%,rgba(255,214,10,.10),transparent 55%),#000}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) body{background:radial-gradient(760px 460px at 0% -10%,rgba(0,180,105,.20),transparent 58%),radial-gradient(680px 420px at 110% 0%,rgba(255,214,10,.10),transparent 55%),#000}
 .card,.panel-card,details.faq,.quick button,.chart-wrap,.skin-opt,.skel-card,.wa-card,.emg-card,.pwa-prompt,.notif-panel{border-radius:var(--radius)}
 .btn{border-radius:16px}.chip{border-radius:999px}.icon-btn,.skin-btn{border-radius:15px}
 .util button,.util a{border-radius:15px}.field input,.field select,.field textarea{border-radius:16px}
@@ -1367,7 +1367,7 @@ html[data-theme='gelap'] body{background:radial-gradient(760px 460px at 0% -10%,
 nav.tabbar{border-radius:24px}nav.tabbar button,nav.tabbar .tab-ind{border-radius:17px}
 .afya-note{border-radius:14px}.doc-card .daylist li,#sheetDokter .daylist li{border-radius:12px}
 .card,.panel-card,.quick button{box-shadow:var(--shadow),var(--edge),var(--edge-b),inset 0 1px 0 rgba(255,255,255,.38)}
-html[data-theme='gelap'] .card,html[data-theme='gelap'] .panel-card,html[data-theme='gelap'] .quick button{
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .card,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .panel-card,html:is([data-theme='gelap'],[data-theme='tahunbaru']) .quick button{
   box-shadow:var(--shadow),var(--edge),var(--edge-b),inset 0 1px 0 rgba(255,255,255,.10)}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   header.topbar,nav.tabbar{-webkit-backdrop-filter:blur(20px) saturate(1.65);backdrop-filter:blur(20px) saturate(1.65)}
@@ -1377,7 +1377,7 @@ html[data-theme='gelap'] .card,html[data-theme='gelap'] .panel-card,html[data-th
 .btn.primary{background:linear-gradient(145deg,#007f52,#006b45 58%,#005c3a);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px rgba(0,122,77,.28)}
 .chip.on{background:linear-gradient(145deg,#007f52,#006b45);color:#fff;box-shadow:0 7px 16px rgba(0,122,77,.24)}
 .paket-head .tag{color:#17451f;background:linear-gradient(145deg,var(--yellow),#ffbf00)}
-html[data-theme='gelap'] .paket-head .tag{color:#17260f}
+html:is([data-theme='gelap'],[data-theme='tahunbaru']) .paket-head .tag{color:#17260f}
 @keyframes pageIn{from{opacity:0;transform:translateY(16px) scale(.992)}to{opacity:1;transform:none}}
 @keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.982)}to{opacity:1;transform:none}}
 .page.hm-enter .quick button,.page.hm-enter #docList .doc-card,.page.hm-enter #mcuGrid>.card,.page.hm-enter #pkgGrid>.card,.page.hm-enter .pop-grid>.card{animation-duration:.46s}
@@ -1493,6 +1493,23 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
   .share-fallback{place-items:center;padding:20px}
   .share-panel{border-radius:26px}
 }
+
+/* ---------- Tema Natal & Tahun Baru (demo, 17 Des 2026) ----------
+   Diadaptasi dari palet hm-v17 ke variabel hm-v35. Terang/Gelap tidak diubah.
+   Dekorasi pointer-events:none, animasi transform saja, hormati reduced-motion. */
+html[data-theme='natal']{color-scheme:light;--green:#0a7a4b;--green-deep:#065c38;--green-soft:rgba(10,122,75,.10);--blue:#0066d6;--blue-soft:rgba(0,102,214,.10);--ink:#2b1a16;--ink-2:#54382f;--ink-3:#6b4a3f;--surface:#fffdf8;--surface-2:#fdf3e4;--stroke:rgba(120,53,30,.14);--stroke-strong:rgba(120,53,30,.26);--card:#fffdf8;--amber-bg:#fff4d6;--amber-ink:#7a4d00;--red-bg:#ffe3e0;--red-ink:#8f1d12;--red:#c1271b;--green-bg:#dcf5e7;--shadow:0 1px 2px rgba(120,50,20,.06),0 4px 14px rgba(120,50,20,.09);--shadow-lg:0 2px 6px rgba(90,30,10,.12),0 16px 40px rgba(90,30,10,.20);--edge:inset 0 1px 0 rgba(255,255,255,.75);--body-bg:radial-gradient(560px 380px at 88% -60px,rgba(193,39,27,.10),transparent 65%),radial-gradient(520px 420px at -120px 22%,rgba(10,122,75,.12),transparent 65%),radial-gradient(600px 500px at 110% 78%,rgba(242,176,30,.12),transparent 60%),linear-gradient(180deg,#fffaf2,#fdf3e7 55%,#fdf8f1);--header-bg:linear-gradient(180deg,#fffaf2,#fdf1de);--header-shadow:0 6px 18px rgba(120,50,20,.08),inset 0 -3px 0 rgba(242,176,30,.55);--tabbar-shadow:0 -8px 24px rgba(120,50,20,.10);--scroll-thumb:rgba(150,90,60,.45);--select-bg:rgba(193,39,27,.20);--accent:#b42318;--accent-deep:#8f1d12;--accent-soft:rgba(193,39,27,.10);--btn-bg:linear-gradient(180deg,#c92a1e,#9c1f14);--btn-bg-hover:linear-gradient(180deg,#d42f22,#a82318);--btn-bg-active:linear-gradient(180deg,#a82318,#8f1d12);--btn-ink:#fff;--btn-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.18),0 2px 6px rgba(156,31,20,.30);--tabon-ink:#8f1d12;--tabon-bg:rgba(193,39,27,.12);--tabon-shadow:none;--sheet-bg:#fffaf2;--tabbar-bg:#fdf6ea;--tabbar-border:rgba(120,53,30,.14);--bar-acrylic:rgba(253,246,234,.92)}
+html[data-theme='tahunbaru']{color-scheme:dark;--green:#3cb97f;--green-deep:#7de2ae;--green-soft:rgba(60,185,127,.16);--blue:#7db8ff;--blue-soft:rgba(125,184,255,.16);--ink:#f7f4ff;--ink-2:#e2d8f7;--ink-3:#c4b2e8;--surface:#2a1a52;--surface-2:#33205f;--stroke:rgba(255,225,150,.16);--stroke-strong:rgba(255,225,150,.30);--card:#2a1a52;--amber-bg:rgba(245,179,1,.18);--amber-ink:#ffd97a;--red-bg:rgba(217,45,32,.22);--red-ink:#ffb3ab;--red:#ff8a7a;--green-bg:rgba(60,185,127,.20);--shadow:0 1px 2px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.38);--shadow-lg:0 2px 6px rgba(0,0,0,.45),0 16px 40px rgba(0,0,0,.55);--edge:inset 0 1px 0 rgba(255,233,168,.10);--body-bg:radial-gradient(560px 380px at 88% -60px,rgba(245,197,66,.14),transparent 65%),radial-gradient(700px 500px at -10% 30%,rgba(109,40,217,.28),transparent 70%),radial-gradient(600px 500px at 110% 78%,rgba(255,92,138,.10),transparent 60%),linear-gradient(180deg,#221244,#1b1035 55%,#170d2e);--header-bg:linear-gradient(180deg,#2a1850,#221244);--header-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 -3px 0 rgba(245,197,66,.45);--tabbar-shadow:0 -8px 24px rgba(0,0,0,.40);--scroll-thumb:rgba(196,178,232,.45);--select-bg:rgba(245,197,66,.35);--accent:#f5c542;--accent-deep:#ffe9a8;--accent-soft:rgba(245,197,66,.16);--btn-bg:linear-gradient(180deg,#f5c542,#e3a008);--btn-bg-hover:linear-gradient(180deg,#ffd35c,#eda90c);--btn-bg-active:linear-gradient(180deg,#e3a008,#c98d06);--btn-ink:#241203;--btn-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.20),0 2px 6px rgba(227,160,8,.35);--tabon-ink:#ffe9a8;--tabon-bg:rgba(245,197,66,.18);--tabon-shadow:none;--sheet-bg:#2a1a52;--tabbar-bg:#221244;--tabbar-border:rgba(255,225,150,.18);--bar-acrylic:rgba(34,18,68,.92)}
+html[data-theme='natal'] body,html[data-theme='tahunbaru'] body{background:var(--body-bg);background-attachment:fixed}
+html[data-theme='natal'] .spgdt{background:linear-gradient(120deg,#0d6b40,#065c38);box-shadow:var(--shadow),inset 0 0 0 1px rgba(242,176,30,.45)}
+html[data-theme='tahunbaru'] .spgdt{background:linear-gradient(120deg,#0b7a4a,#065c38);box-shadow:var(--shadow),inset 0 0 0 1px rgba(245,197,66,.40)}
+html[data-theme='tahunbaru'] table.admin th{background:rgba(245,197,66,.14);color:#ffe9a8}
+html[data-theme='natal'] .skin-opt{background:rgba(255,255,255,.55)}
+/* Salju Natal / confetti Tahun Baru: lapisan tetap, tidak menangkap klik */
+html[data-theme='natal'] body::before,html[data-theme='tahunbaru'] body::before{content:"";position:fixed;inset:-120px 0 0;z-index:1;pointer-events:none;background-repeat:repeat;will-change:transform;animation:hm-fall 26s linear infinite}
+html[data-theme='natal'] body::before{opacity:.55;background-image:radial-gradient(2.2px 2.2px at 20px 30px,rgba(255,255,255,.95) 50%,transparent 51%),radial-gradient(1.6px 1.6px at 90px 80px,rgba(242,176,30,.55) 50%,transparent 51%),radial-gradient(2.6px 2.6px at 150px 20px,rgba(255,255,255,.9) 50%,transparent 51%),radial-gradient(1.4px 1.4px at 60px 140px,rgba(193,39,27,.35) 50%,transparent 51%),radial-gradient(1.9px 1.9px at 190px 110px,rgba(255,255,255,.9) 50%,transparent 51%);background-size:220px 180px}
+html[data-theme='tahunbaru'] body::before{opacity:.5;background-image:radial-gradient(2px 2px at 24px 34px,rgba(245,197,66,.9) 50%,transparent 51%),radial-gradient(1.6px 1.6px at 96px 84px,rgba(255,92,138,.85) 50%,transparent 51%),radial-gradient(2.2px 2.2px at 154px 22px,rgba(125,184,255,.9) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 64px 144px,rgba(105,240,174,.85) 50%,transparent 51%),radial-gradient(1.8px 1.8px at 196px 114px,rgba(255,233,168,.9) 50%,transparent 51%);background-size:220px 180px}
+@keyframes hm-fall{from{transform:translateY(0)}to{transform:translateY(180px)}}
+@media(prefers-reduced-motion:reduce){html[data-theme='natal'] body::before,html[data-theme='tahunbaru'] body::before{animation:none}}
 </style>
   </head>
   <body>
@@ -2004,7 +2021,7 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
       </div>
     </div>
 
-    <!-- Tema sheet (mode terang / mode gelap) -->
+    <!-- Tema sheet (terang / gelap / natal / tahun baru — demo) -->
     <div class="sheet" id="sheetTema" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="temaTitle">
       <div class="grab"></div>
       <h3 id="temaTitle">Tema Tampilan</h3>
@@ -2018,6 +2035,16 @@ html[data-theme='gelap'] .paket-head .tag{color:#17260f}
         <button type="button" class="skin-opt" data-theme-opt="gelap" role="radio" aria-checked="false">
           <span class="skin-sw" aria-hidden="true"><i style="background:#000000"></i><i style="background:#4cc98d"></i><i style="background:#e8ece9"></i></span>
           <span class="skin-meta"><b>Mode Gelap</b><small>Hitam pekat, nyaman di malam hari</small></span>
+          <svg class="skin-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+        <button type="button" class="skin-opt" data-theme-opt="natal" role="radio" aria-checked="false">
+          <span class="skin-sw" aria-hidden="true"><i style="background:#0d4d2e"></i><i style="background:#c1271b"></i><i style="background:#f2b01e"></i></span>
+          <span class="skin-meta"><b>Natal</b><small>Hijau pinus, merah &amp; emas hangat</small></span>
+          <svg class="skin-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+        <button type="button" class="skin-opt" data-theme-opt="tahunbaru" role="radio" aria-checked="false">
+          <span class="skin-sw" aria-hidden="true"><i style="background:#1b1035"></i><i style="background:#f5c542"></i><i style="background:#ff5c8a"></i></span>
+          <span class="skin-meta"><b>Tahun Baru</b><small>Malam ungu &amp; emas kembang api</small></span>
           <svg class="skin-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
         </button>
       </div>

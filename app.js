@@ -1665,16 +1665,16 @@ function routeFromHash() {
   showPage(page, m && m[2] ? m[2] : undefined);
 }
 
-/* ---------- Tema tampilan: Mode Terang / Mode Gelap (Fluent) ----------
-   Keputusan pengguna 13 Des 2026: tema musiman/budaya dibuang, tersisa
-   terang | gelap. Pilihan tersimpan di localStorage 'hm_theme2'.
-   Migrasi nilai lama: natal/minang/dayak/jawa -> terang, tahunbaru -> gelap;
+/* ---------- Tema tampilan: Terang / Gelap / Natal / Tahun Baru ----------
+   Natal & Tahun Baru ditambah 17 Des 2026 atas perintah pengguna (demo dulu).
+   Pilihan tersimpan di localStorage 'hm_theme2'; default tetap terang/gelap.
+   Migrasi nilai lama: minang/dayak/jawa -> terang; natal/tahunbaru kini sah;
    kunci lama hm_skin/hm_theme dipetakan sama; tanpa kunci mengikuti
    prefers-color-scheme. Logika yang sama berjalan di skrip head index.html. */
-const THEME_META = { 'terang': '#f4f8f5', 'gelap': '#000000' }; /* gelap AMOLED */
-const THEME_NAMES = ['terang', 'gelap'];
-const THEME_MIGRATE = { 'natal': 'terang', 'minang': 'terang', 'dayak': 'terang', 'jawa': 'terang', 'tahunbaru': 'gelap' };
-const SKIN_MIGRATE = { 'natal': 'terang', 'tahun-baru': 'gelap', 'minangkabau': 'terang', 'dayak': 'terang' };
+const THEME_META = { 'terang': '#f4f8f5', 'gelap': '#000000', 'natal': '#0d4d2e', 'tahunbaru': '#1b1035' }; /* gelap AMOLED */
+const THEME_NAMES = ['terang', 'gelap', 'natal', 'tahunbaru'];
+const THEME_MIGRATE = { 'minang': 'terang', 'dayak': 'terang', 'jawa': 'terang' };
+const SKIN_MIGRATE = { 'natal': 'natal', 'tahun-baru': 'tahunbaru', 'minangkabau': 'terang', 'dayak': 'terang' };
 function resolveTheme() {
   let v = null;
   try {
